@@ -8,7 +8,7 @@
   const ENGINE_VER = 1;
   const MIN_PLAYERS = 3, MAX_PLAYERS = 10, SCENES = 8;
   const LIMIT = { role: 30000, vote: 20000, reveal: 15000 }; // ms。演技は制限なし
-  const KINDS = ['ok', 'done', 'v', 'next', 'skip', 'to'];
+  const KINDS = ['done', 'skip', 'next', 'to']; // log の種類（おぼえた・投票は人ごとの場所）
 
   // ---- 開演時のくじ（乱数は呼び出し側から。rnd() は 0 以上 1 未満） ----
   function shuffle(arr, rnd) {
@@ -38,41 +38,95 @@
   }
 
   // ---- 再生 ----
-  /** 場面の印（to と skip の f に使う） */
+  /** 場面の印（to・skip・next の f に使う） */
   const mark = (phase, k) => phase + ':' + k;
 
+  /** meta の形が正しいか（担当と順番の数・値）。正しくなければ理由の文字列 */
+  function badMeta(meta) {
+    const n = meta.players.length;
+    if (n < MIN_PLAYERS || n > MAX_PLAYERS) return '人数';
+    if (new Set(meta.players).size !== n) return '参加者の重複';
+    if (meta.roles.length !== n || !meta.roles.every((r) => Number.isInteger(r) && r >= 0 && r < SCENES)) return '担当';
+    if (meta.order.length !== n || new Set(meta.order).size !== n || !meta.order.every((s) => Number.isInteger(s) && s >= 0 && s < n)) return '順番';
+    return null;
+  }
+
   /**
-   * meta と記録から状態を出す。log: [{p,k,t,v?,f?}] は番号順・欠番なし。
-   * 戻り値 st = { n, pids, phase, turn, actor, start, oks[], votes{seat:v}, turns[], scores[], hits[], guessed[], awards, deadline, mark }
+   * 記録から状態を出す（仕様 §3 の表）。端末の時刻や presence は見ない。
+   * rec = { log: [{p,k,t,f?}]（番号順・欠番なし）, ok: {pid:{t}}, votes: {k:{pid:{v,t}}} }
+   * 戻り値 st = { n, pids, phase, turn, actor, start, deadline, mark, oks[], votes{seat:v}, turns[], scores[], hits[], guessed[], chances[], awards, stopped }
    *   phase: 'role' | 'act' | 'vote' | 'reveal' | 'result'
    *   turns[k] = { actor, role, votes:{seat:v}, correct:[seat], skipped }
    */
-  function replay(meta, log) {
+  function replay(meta, rec) {
     const pids = meta.players.slice(), n = pids.length;
     const roles = meta.roles, order = meta.order;
+    const log = (rec && rec.log) || [], okRec = (rec && rec.ok) || {}, voteRec = (rec && rec.votes) || {};
     const st = {
       n, pids, phase: 'role', turn: 0, start: meta.createdAt, oks: Array(n).fill(false), votes: {},
-      turns: [], scores: Array(n).fill(0), hits: Array(n).fill(0), guessed: Array(n).fill(0), awards: null,
+      turns: [], scores: Array(n).fill(0), hits: Array(n).fill(0), guessed: Array(n).fill(0), chances: Array(n).fill(0),
+      awards: null, stopped: null,
     };
+    const bad = badMeta(meta);
+    if (bad) { st.stopped = bad; return finish(st, order); }
     const actorOf = (k) => order[k];
     const begin = (phase, t) => { st.phase = phase; st.start = t; };
-    const finishTurn = (t, skipped) => {
-      const actor = actorOf(st.turn), role = roles[actor];
-      const correct = skipped ? [] : Object.keys(st.votes).map(Number).filter((s) => st.votes[s] === role).sort((a, b) => a - b);
-      st.turns.push({ actor, role, votes: Object.assign({}, st.votes), correct, skipped: !!skipped });
-      for (const s of correct) { st.scores[s] += 1; st.guessed[s] += 1; }
-      st.scores[actor] += correct.length; st.hits[actor] = correct.length;
-      st.votes = {};
-      if (skipped) nextTurn(t); else begin('reveal', t);
-    };
     const nextTurn = (t) => {
       st.turn += 1;
       if (st.turn >= n) { begin('result', t); st.awards = awards(st); } else begin('act', t);
     };
-    const votersLeft = () => { let c = 0; for (let s = 0; s < n; s++) if (s !== actorOf(st.turn) && st.votes[s] === undefined) c++; return c; };
+    /** おぼえた: 参加者ごとの時刻（無ければ null） */
+    const okTimes = () => pids.map((pid) => { const r = okRec[pid]; return r && typeof r.t === 'number' ? r.t : null; });
+    /** 今の番の有効な票 {seat: {v,t}}（演じる人以外・開始以降・締め切り前・0..7） */
+    const validVotes = () => {
+      const out = {}, vr = voteRec[st.turn] || {};
+      const actor = actorOf(st.turn);
+      for (let s = 0; s < n; s++) {
+        const r = vr[pids[s]];
+        if (s === actor || !r || typeof r.t !== 'number' || !Number.isInteger(r.v) || r.v < 0 || r.v >= SCENES) continue;
+        if (r.t < st.start || r.t >= st.start + LIMIT.vote) continue;
+        out[s] = { v: r.v, t: r.t };
+      }
+      return out;
+    };
+    const plain = (vv) => { const o = {}; for (const s of Object.keys(vv)) o[s] = vv[s].v; return o; };
+    const finishTurn = (t, skipped) => {
+      const actor = actorOf(st.turn), role = roles[actor];
+      const votes = skipped ? {} : plain(validVotes());
+      const correct = Object.keys(votes).map(Number).filter((s) => votes[s] === role).sort((a, b) => a - b);
+      st.turns.push({ actor, role, votes, correct, skipped: !!skipped });
+      if (!skipped) for (let s = 0; s < n; s++) if (s !== actor) st.chances[s] += 1;
+      for (const s of correct) { st.scores[s] += 1; st.guessed[s] += 1; }
+      st.scores[actor] += correct.length; st.hits[actor] = correct.length;
+      if (skipped) nextTurn(t); else begin('reveal', t);
+    };
+    /** 人ごとの記録で今の場面が締まる時刻（締まらなければ null） */
+    const closeAt = () => {
+      if (st.phase === 'role') {
+        const ts = okTimes();
+        if (ts.some((t) => t == null)) return null;
+        const mx = Math.max(...ts);
+        return mx < st.start + LIMIT.role ? Math.max(mx, st.start) : null;
+      }
+      if (st.phase === 'vote') {
+        const vv = validVotes(), keys = Object.keys(vv);
+        if (keys.length < n - 1) return null;
+        return Math.max(...keys.map((s) => vv[s].t));
+      }
+      return null;
+    };
+    /** 時刻 t までに締まる場面を進める */
+    const settle = (t) => {
+      for (let guard = 0; guard < 4 * n + 4; guard++) {
+        const c = closeAt();
+        if (c == null || c > t) return;
+        if (st.phase === 'role') begin('act', c); else finishTurn(c, false);
+      }
+    };
 
     for (const a of log) {
       if (!a || typeof a.t !== 'number' || !KINDS.includes(a.k)) continue;
+      settle(a.t);
       if (st.phase === 'result') break;
       const seat = pids.indexOf(a.p);
       const m = mark(st.phase, st.turn);
@@ -84,30 +138,27 @@
         else if (st.phase === 'reveal') nextTurn(a.t);
         continue;
       }
-      if (seat < 0) continue; // 参加者以外の記録は無視（時間切れ以外）
-      if (a.k === 'ok') {
-        if (st.phase !== 'role' || st.oks[seat]) continue;
-        st.oks[seat] = true;
-        if (st.oks.every(Boolean)) begin('act', a.t);
-      } else if (a.k === 'done') {
+      if (seat < 0) continue; // 観戦者の記録は無視（時間切れ以外）
+      if (a.k === 'done') {
         if (st.phase !== 'act' || seat !== actorOf(st.turn)) continue;
         begin('vote', a.t);
       } else if (a.k === 'skip') {
         if (st.phase !== 'act' || a.f !== m) continue;
         finishTurn(a.t, true);
-      } else if (a.k === 'v') {
-        if (st.phase !== 'vote' || seat === actorOf(st.turn) || st.votes[seat] !== undefined) continue;
-        if (!Number.isInteger(a.v) || a.v < 0 || a.v >= SCENES) continue;
-        st.votes[seat] = a.v;
-        if (votersLeft() === 0) finishTurn(a.t, false);
       } else if (a.k === 'next') {
         if (st.phase !== 'reveal' || a.f !== m) continue;
         nextTurn(a.t);
       }
     }
-    st.actor = st.phase === 'result' ? -1 : actorOf(st.turn);
+    settle(Infinity);
+    st.oks = okTimes().map((t) => t != null);       // 画面用: おぼえた人
+    if (st.phase === 'vote') st.votes = plain(validVotes()); // 画面用: いまの番の票
+    return finish(st, order);
+  }
+  function finish(st, order) {
+    st.actor = st.phase === 'result' || st.stopped ? -1 : order[st.turn];
     st.mark = mark(st.phase, st.turn);
-    st.deadline = LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
+    st.deadline = !st.stopped && LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
     return st;
   }
 
@@ -120,7 +171,7 @@
     return { star: best(st.scores), actor: best(st.hits), detective: best(st.guessed), rank };
   }
 
-  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, replay, awards };
+  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, badMeta, replay, awards };
   if (isNode) module.exports = api;
   else root.EGE = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
