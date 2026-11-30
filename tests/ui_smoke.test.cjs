@@ -179,14 +179,31 @@ test('画面: 3人で 入口→楽屋→開演→担当→演技→投票→正�
     assert.equal(Object.keys(server().used).length, 2, 'お題は2つ目');
     assert.notEqual(view().table.meta.odai, t1.table.meta.odai, '同じお題は続けて出ない');
 
+    // 2ゲーム目: おぼえた → 「お題の一覧にもどる」が効く → 演じる人がいなくなったら「いないので飛ばす」
+    const t2 = view();
+    const seat2 = (u) => t2.table.meta.players.findIndex((p) => t2.table.meta.names[p] === u.name);
+    for (const u of users) btn(u, /自分の担当を見る/).fire('click');
+    await until(() => users.every((u) => btn(u, /^おぼえた$/)), '担当（2ゲーム目）');
+    for (const u of users) btn(u, /^おぼえた$/).fire('click');
+    await until(() => view().st.phase === 'act', '2ゲーム目の演技');
+    // 演技に入る前の画面でも、一覧と担当を行き来できる（おぼえた後でも）は単体では見えにくいので、演技の画面に移ったことだけ確かめる
+    const actor2 = users.find((u) => seat2(u) === view().st.actor);
+    const rest2 = users.filter((u) => u !== actor2);
+    const actorPid = t2.table.meta.players[view().st.actor];
+    actor2.stop(); // 演じる人の端末が止まった（presence を書かなくなる）
+    const put = (p, v) => fetch('http://127.0.0.1:' + dbPort + '/' + fk + '/' + G.ID + '/' + p + '.json', { method: 'PUT', body: JSON.stringify(v) });
+    await put('presence/' + actorPid, { name: actor2.name, lastSeen: 1 }); // 45秒より前に見えたのが最後
+    await until(() => rest2.every((u) => btn(u, /さんがいないので飛ばす/)), '「いないので飛ばす」が出る');
+    btn(rest2[0], /さんがいないので飛ばす/).fire('click');
+    await until(() => view().st.turn === 1, '飛ばして次の人へ');
+    assert.equal(view().st.turns[0].skipped, true);
+
     // 中止 → 楽屋（演技派賞の通算が出る）
-    btn(users[1], /自分の担当を見る/).fire('click');
-    await until(() => has(users[1], /あなたの担当/), '担当');
-    users[1].appEl.all().find((e) => e.tagName === 'BUTTON' && /ゲームを中止して楽屋に戻す/.test(e.textContent)).fire('click');
+    rest2[0].appEl.all().find((e) => e.tagName === 'BUTTON' && /ゲームを中止して楽屋に戻す/.test(e.textContent)).fire('click');
     await until(() => users.every((u) => has(u, /楽屋（待合室）/)), '中止で楽屋へ');
     assert.ok(!server().current);
     const hallNames = Object.values(server().hall).flatMap((x) => F.asArray(x.names));
-    for (const nm of hallNames) await until(() => users.every((u) => has(u, new RegExp(nm + '[（\\s]*(あなた）)?演技派賞 1回'))), '楽屋で通算 1回: ' + nm);
+    for (const nm of hallNames.filter((x) => x !== actor2.name)) await until(() => rest2.every((u) => has(u, new RegExp(nm + '[（\\s]*(あなた）)?演技派賞 1回'))), '楽屋で通算 1回: ' + nm);
     noJunk(users, '楽屋に戻った');
     await sleep(300);
     assert.deepEqual(errors, [], '実行時エラーが無い');

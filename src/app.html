@@ -458,12 +458,15 @@ button.scene:disabled { opacity: .55; }
     if (!d) return;
     dutyBusy = true;
     try {
-      const k = table.id + ':' + (d.kind === 'to' ? d.f : 'hall');
+      const k = table.id + ':' + (d.kind === 'to' ? d.f : d.kind);
       if ((S.toTries[k] || 0) >= 3) return; // 書けたのに進まない（時計のずれ等）のは3回まで
       if (S.toTries[k]) heartbeat(); // 時計を合わせ直す
-      if (d.kind === 'to') await G.Actions.act(S.db, table.id, d.i, { p: S.me, k: 'to', f: d.f });
-      else await G.Actions.hall(S.db, table.id, d.names);
-      S.toTries[k] = (S.toTries[k] || 0) + 1;
+      let wrote;
+      if (d.kind === 'to') wrote = await G.Actions.act(S.db, table.id, d.i, { p: S.me, k: 'to', f: d.f });
+      else if (d.kind === 'hall') wrote = await G.Actions.hall(S.db, table.id, d.names);
+      else wrote = await G.Actions.cleanup(S.db, table.id);
+      if (wrote) S.toTries[k] = (S.toTries[k] || 0) + 1; // 書けたのに進まないときだけ数える
+      else dutyPauseUntil = Date.now() + 1000; // 先に書かれた → 届くのを待つ
     } catch (e) {
       console.warn('時間切れ・演技派賞の書き込みに失敗。4秒後にもう一度', e);
       dutyPauseUntil = Date.now() + 4000;
@@ -540,7 +543,7 @@ button.scene:disabled { opacity: .55; }
   }
   function abortButton(table) {
     return h('button', { class: 'link', onclick: () => act(async () => {
-      if (!confirm('このゲームを中止して、みんなの画面を楽屋に戻します。いいですか？')) return;
+      if (!confirm('このゲームを中止して、上演中の' + table.meta.players.length + '人の画面も楽屋に戻します。いいですか？')) return;
       const done = await G.Actions.abort(S.db, table.id);
       if (!done) toast('ほかの人がもう楽屋に戻しています');
     }) }, 'ゲームを中止して楽屋に戻す');
@@ -566,7 +569,8 @@ button.scene:disabled { opacity: .55; }
   function renderRole(table, st) {
     const od = odaiOf(table.meta.odai);
     const seat = table.meta.players.indexOf(S.me);
-    if (!S.seenRole[table.id] && !st.oks[seat]) {
+    const mode = S.seenRole[table.id] || (st.oks[seat] ? 'role' : 'list');
+    if (mode === 'list') {
       return show('main:' + table.id, (root) => {
         once('open:' + table.id, () => { tone(392, 0.4, 0, 'triangle', 0.25); tone(523, 0.6, 0.3, 'triangle', 0.25); });
         put(root, curtain({ open: true }), h('main', null,
@@ -574,7 +578,7 @@ button.scene:disabled { opacity: .55; }
           wordBlock(od, 64, '今回のことば'),
           sceneList(od),
           h('div', { class: 'spacer' }),
-          h('button', { class: 'btn', onclick: () => { S.seenRole[table.id] = true; S.screenKey = ''; render(); } }, '自分の担当を見る'),
+          h('button', { class: 'btn', onclick: () => { S.seenRole[table.id] = 'role'; S.screenKey = ''; render(); } }, '自分の担当を見る'),
           abortButton(table)));
         return null;
       });
@@ -583,7 +587,7 @@ button.scene:disabled { opacity: .55; }
     const turnNo = table.meta.order.indexOf(seat) + 1;
     return show('role:' + table.id, (root) => {
       const okBtn = h('button', { class: 'btn', onclick: () => act(async () => {
-        S.seenRole[table.id] = true;
+        S.seenRole[table.id] = 'role';
         await G.Actions.ok(S.db, table.id, S.me);
       }) }, 'おぼえた');
       const left = h('div', { class: 'sub center' });
@@ -597,7 +601,7 @@ button.scene:disabled { opacity: .55; }
         h('div', { class: 'row', style: 'border-top:1px solid var(--line);padding-top:14px' }, h('div', { text: 'あなたの出番' }), h('div', { class: 'title', text: st.n + '人中 ' + turnNo + '番目' })),
         h('div', { class: 'spacer' }),
         okBtn, left,
-        h('button', { class: 'link', onclick: () => { S.seenRole[table.id] = false; S.screenKey = ''; render(); } }, 'お題の一覧にもどる'),
+        h('button', { class: 'link', onclick: () => { S.seenRole[table.id] = 'list'; S.screenKey = ''; render(); } }, 'お題の一覧にもどる'),
         abortButton(table)));
       const upd = () => {
         const v = S.view; if (!v.st || v.st.phase !== 'role') return;
@@ -666,14 +670,15 @@ button.scene:disabled { opacity: .55; }
     const actorPid = st.pids[st.actor];
     const key = 'vote:' + table.id + ':' + st.turn;
     const voted = st.votes[seat];
+    const late = voted === undefined && !!(table.votes[st.turn] && table.votes[st.turn][S.me]); // 書けたが締め切り後で数えられない
     const count = () => '投票ずみ ' + Object.keys(S.view.st.votes).length + '人 / ' + (st.n - 1) + '人';
-    if (st.actor === seat || voted !== undefined) {
-      return show(key + ':wait:' + (voted !== undefined ? voted : 'a'), (root) => {
+    if (st.actor === seat || voted !== undefined || late) {
+      return show(key + ':wait:' + (voted !== undefined ? voted : late ? 'late' : 'a'), (root) => {
         const tm = timerEls(E.LIMIT.vote);
         const cnt = h('div', { class: 'title center' });
         put(root, curtain(), h('main', null,
           h('div', { class: 'row' },
-            h('div', null, h('div', { class: 'sub', text: (st.actor === seat ? 'あなた' : realName(table, actorPid) + 'さん') + 'の「' + od.word + '」は' }), h('div', { class: 'word', style: 'font-size:26px', text: st.actor === seat ? 'みんなが投票中' : '投票しました' })),
+            h('div', null, h('div', { class: 'sub', text: (st.actor === seat ? 'あなた' : realName(table, actorPid) + 'さん') + 'の「' + od.word + '」は' }), h('div', { class: 'word', style: 'font-size:26px', text: st.actor === seat ? 'みんなが投票中' : late ? '締め切りに間に合いませんでした' : '投票しました' })),
             tm.circle),
           tm.bar,
           voted !== undefined ? h('div', { class: 'mine' }, h('div', { class: 'l', text: LETTERS[voted] }), h('div', null, h('div', { class: 'sub', style: 'font-size:12px', text: 'あなたの予想' }), h('div', { style: 'font-weight:700', text: od.scenes[voted] }))) : null,
@@ -781,6 +786,9 @@ button.scene:disabled { opacity: .55; }
       }, 'after');
       const mx = (arr) => Math.max(...arr);
       const detLine = [...new Set(aw.detective.map((s) => st.chances[s] + '回中 ' + st.guessed[s] + '回当てた'))].join('・');
+      const chosen = h('div', { class: 'sub center' });
+      const lobbyBtn = h('button', { class: 'btn ghost', style: 'flex:1 1 0', onclick: () => choose('lobby') }, '待合室へ');
+      const againBtn = h('button', { class: 'btn', style: 'flex:2 1 0', onclick: () => choose('again') }, 'もう1ゲーム');
       put(root, curtain(), h('main', null,
         h('div', { class: 'title center', style: 'letter-spacing:.15em', text: '授賞式' }),
         h('div', { class: 'card' },
@@ -795,11 +803,14 @@ button.scene:disabled { opacity: .55; }
           h('b', { text: r.score + '点' })))),
         hallLine,
         h('div', { class: 'spacer' }),
-        h('div', { style: 'display:flex;gap:10px' },
-          h('button', { class: 'btn ghost', style: 'flex:1 1 0', onclick: () => choose('lobby') }, '待合室へ'),
-          h('button', { class: 'btn', style: 'flex:2 1 0', onclick: () => choose('again') }, 'もう1ゲーム')),
+        h('div', { style: 'display:flex;gap:10px' }, lobbyBtn, againBtn),
+        chosen,
+        abortButton(table),
         connLine()));
       return () => {
+        const af = S.view.table && S.view.table.id === table.id ? S.view.table.after : null;
+        lobbyBtn.disabled = againBtn.disabled = !!af;
+        chosen.textContent = af ? realName(table, af.by) + 'さんが「' + (af.k === 'again' ? 'もう1ゲーム' : '待合室へ') + '」を選びました' : '';
         const hall = G.hallCounts(S.tree);
         const items = Object.entries(hall).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja')).slice(0, 6);
         hallLine.textContent = items.length ? '通算の演技派賞：' + items.map(([nm, c]) => (nm === S.name ? 'あなた' : nm) + ' ' + c + '回').join(' ・ ') : '';

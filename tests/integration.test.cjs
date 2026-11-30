@@ -164,6 +164,60 @@ test('授賞式のあと: もう1ゲームと待合室への同時押しで1つ�
   await assert.rejects(cs[0].db.put('tables/' + tid + '/log/a99', { p: 'a', k: 'done', t: F.SERVER_TIME }), F.DeniedError);
 });
 
+test('授賞式で after だけ書かれて止まった: もう書けない（open 句）・当番が楽屋に戻す', async () => {
+  const cs = [client('a', 'はは'), client('b', 'ちち'), client('c', 'こ')];
+  const online = await join(cs);
+  const tid = await G.Actions.start(cs[0].db, server(), online, 'a', IDS, seeded(7), NOW);
+  // 選んだ人が after を書いた直後に止まった（current は残ったまま）
+  await cs[0].db.put('tables/' + tid + '/after', { k: 'again', by: 'a', t: F.SERVER_TIME });
+  assert.equal(server().current, tid);
+  const D = F.DeniedError, T = 'tables/' + tid, now = F.SERVER_TIME;
+  await assert.rejects(cs[1].db.put(T + '/ok/b', { t: now }), D, 'after のあとは ok を書けない');
+  await assert.rejects(cs[1].db.put(T + '/votes/0/b', { v: 1, t: now }), D, 'after のあとは票を書けない');
+  await assert.rejects(cs[1].db.put(T + '/log/a0', { p: 'b', k: 'done', t: now }), D, 'after のあとは記録を書けない');
+  assert.equal(await G.Actions.after(cs[1].db, cs[1].db.tree, tid, 'lobby', 'b', online, IDS, seeded(8), NOW), false, 'ほかの人は選べない');
+  // 当番: after から 8 秒たったら楽屋に戻す（授賞式でなくても、after がある時点で再生は授賞式とみなさないので、st を授賞式にして確かめる）
+  await waitFor(() => cs[2].db.tree && cs[2].db.tree.tables && cs[2].db.tree.tables[tid] && cs[2].db.tree.tables[tid].after, 'after が届く');
+  const { table } = view(cs[2]);
+  const stR = { phase: 'result', awards: { actor: [] }, pids: table.meta.players };
+  assert.equal(G.duty(cs[2].db.tree, table, stR, table.after.t + G.AFTER_STALL - 1), null);
+  assert.deepEqual(G.duty(cs[2].db.tree, table, stR, table.after.t + G.AFTER_STALL), { kind: 'cleanup' });
+  assert.equal(await G.Actions.cleanup(cs[2].db, tid), true);
+  assert.equal(server().current, undefined, '楽屋に戻った');
+  assert.equal(await G.Actions.cleanup(cs[1].db, tid), false, '二度目は何もしない');
+});
+
+test('投票の時間切れ: 投票しない人がいても、当番が to を書いて正解発表へ（その人は0点）', async () => {
+  const cs = [client('a', 'はは'), client('b', 'ちち'), client('c', 'こ')];
+  const online = await join(cs);
+  const tid = await G.Actions.start(cs[0].db, server(), online, 'a', IDS, seeded(11), NOW);
+  await Promise.all(cs.map((c) => G.Actions.ok(c.db, tid, c.pid)));
+  await synced(cs);
+  let { table, st } = view(cs[0]);
+  assert.equal(st.phase, 'act');
+  const actor = cs.find((c) => c.pid === st.pids[st.actor]);
+  const voters = cs.filter((c) => c !== actor);
+  NOW += 1000;
+  await G.Actions.act(actor.db, tid, table.log.length, { p: actor.pid, k: 'done' });
+  NOW += 1000;
+  await G.Actions.vote(voters[0].db, tid, 0, voters[0].pid, table.meta.roles[st.actor]); // 1人だけ投票
+  await synced(cs);
+  ({ table, st } = view(cs[0]));
+  assert.equal(st.phase, 'vote');
+  const d = G.duty(cs[0].db.tree, table, st, st.deadline + G.TO_GRACE);
+  assert.equal(d.kind, 'to'); assert.equal(d.f, 'vote:0');
+  NOW = st.deadline + G.TO_GRACE;
+  // 締め切り後に届いた票は書けるが数えない
+  assert.equal(await G.Actions.vote(voters[1].db, tid, 0, voters[1].pid, table.meta.roles[st.actor]), true);
+  assert.equal(await G.Actions.act(cs[0].db, tid, d.i, { p: 'a', k: 'to', f: d.f }), true);
+  await synced(cs);
+  ({ st } = view(cs[1]));
+  assert.equal(st.phase, 'reveal');
+  const vs = st.pids.indexOf(voters[0].pid), late = st.pids.indexOf(voters[1].pid);
+  assert.equal(st.scores[vs], 1); assert.equal(st.scores[late], 0, '締め切り後の票は0点');
+  assert.equal(st.scores[st.pids.indexOf(actor.pid)], 1);
+});
+
 test('時間切れの当番: 締め切り＋猶予を過ぎたら to を書き、その場面が進む', async () => {
   const cs = [client('a', 'はは'), client('b', 'ちち'), client('c', 'こ')];
   const online = await join(cs);

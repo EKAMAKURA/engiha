@@ -7,7 +7,7 @@
    git remote add origin https://github.com/EKAMAKURA/engiha.git
    git worktree add --orphan -b site .site
    copy public\index.html .site\index.html → .site でコミット → git -C .site push origin site:main
-   git push -u origin main:source        # ソースの控え
+   git push -u origin HEAD:source        # ソースの控え（手元の枝の名前によらない）
    ```
 3. ★ GitHub の Settings → Pages → Branch を `main` / `(root)` にして Save。`https://ekamakura.github.io/engiha/` で開ける。
 4. 以後の更新は `.\deploy.ps1 "変更の説明"`（verify が通ったときだけ送る）。

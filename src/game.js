@@ -181,12 +181,21 @@
      */
     async after(db, tree, tid, k, pid, online, odaiIds, rnd, now, hallNames) {
       try { await db.put('tables/' + tid + '/after', { k, by: pid, t: F.SERVER_TIME }); } catch (e) { return F.ignoreDenied(e); }
-      // 演技派賞がまだ書かれていなければ、current を消す前に書く（current がこのゲームのときしか書けないため）
-      if (hallNames && hallNames.length && !(tree && tree.hall && tree.hall[tid])) await Actions.hall(db, tid, hallNames);
+      // 演技派賞がまだ書かれていなければ、current を消す前に書く（current がこのゲームのときしか書けないため）。
+      // 通信エラーでも先へ進む（止まると全員が授賞式から動けなくなる）。書けなかったことは警告に残す
+      if (hallNames && hallNames.length && !(tree && tree.hall && tree.hall[tid])) {
+        try { await Actions.hall(db, tid, hallNames); } catch (e) { console.warn('演技派賞を書けませんでした', e); }
+      }
       if ((await db.get('current')) === tid) await db.remove('current');
       if (k === 'lobby') return 'lobby';
       const t2 = Object.assign({}, tree, { current: null });
       return Actions.start(db, t2, online, pid, odaiIds, rnd, now);
+    },
+    /** after が書かれたのに current が残っている（選んだ人の処理が途中で止まった）とき、楽屋に戻す */
+    async cleanup(db, tid) {
+      if ((await db.get('current')) !== tid) return false;
+      await db.remove('current').catch(F.ignoreDenied);
+      return true;
     },
     /** 中止（ロビーに戻して、テーブルも消す） */
     async abort(db, tid) {
@@ -200,12 +209,14 @@
 
   /**
    * この端末が今書くべき進行の記録（誰が書いてもよい）。now はサーバー時刻
-   * { kind:'to', i, f, deadline } / { kind:'hall', names } / null
+   * { kind:'to', i, f, deadline } / { kind:'hall', names } / { kind:'cleanup' } / null
    */
-  const TO_GRACE = 1500;
+  const TO_GRACE = 1500, AFTER_STALL = 8000;
   function duty(tree, table, st, now) {
     if (!table || !st || st.stopped) return null;
     if (st.phase === 'result') {
+      // 授賞式で選んだ人の処理が途中で止まり、current が残ったまま → 誰かが楽屋に戻す
+      if (table.after && typeof table.after.t === 'number' && now >= table.after.t + AFTER_STALL) return { kind: 'cleanup' };
       if (table.after || (tree && tree.hall && tree.hall[table.id])) return null;
       const names = st.awards.actor.map((s) => String(table.meta.names[st.pids[s]] || '').slice(0, 12)).filter(Boolean);
       return names.length ? { kind: 'hall', names } : null;
@@ -215,7 +226,7 @@
     return null;
   }
 
-  const api = { ID, ODAI_MAX, TO_GRACE, rules, parseTable, derive, hallCounts, lastOdai, Actions, duty };
+  const api = { ID, ODAI_MAX, TO_GRACE, AFTER_STALL, rules, parseTable, derive, hallCounts, lastOdai, Actions, duty };
   if (isNode) module.exports = api;
   else root.GAME = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
