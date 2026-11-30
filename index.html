@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B0F12">
+<title>あなた演技派ね。</title>
+<style>
+:root {
+  --bg: #1B0F12; --panel: #2A171B; --line: #4A2A31; --deep: #3A2026;
+  --red1: #7A1422; --red2: #9B2233; --red3: #6A101C; --gold: #E3B04B;
+  --cream: #F6EBD7; --cream2: #FFF6E0; --sub: #D9C9B0;
+  --mincho: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --gothic: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", "Noto Sans JP", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--cream); font-family: var(--gothic); -webkit-text-size-adjust: 100%; }
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+#app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+.curtain { position: relative; height: 56px; background: repeating-linear-gradient(90deg, var(--red1) 0 18px, var(--red2) 18px 30px, var(--red3) 30px 36px); border-bottom: 4px solid var(--gold); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
+.curtain.tall { height: 120px; align-items: flex-start; padding-top: 10px; }
+.curtain a.home, .curtain button.snd, .curtain button.me { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(27,15,18,.55); color: var(--cream); font-size: 20px; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.curtain .rt { display: flex; gap: 8px; }
+.curtain .ic { width: 30px; height: 30px; }
+.curtain.open::before, .curtain.open::after { content: ''; position: fixed; top: 0; bottom: 0; width: 50%; z-index: 50; background: repeating-linear-gradient(90deg, var(--red1) 0 18px, var(--red2) 18px 30px, var(--red3) 30px 36px); animation: open-l 1.2s ease-in forwards; pointer-events: none; }
+.curtain.open::before { left: 0; }
+.curtain.open::after { right: 0; animation-name: open-r; }
+@keyframes open-l { to { transform: translateX(-100%); } }
+@keyframes open-r { to { transform: translateX(100%); } }
+main { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.title { font-family: var(--mincho); font-weight: 800; color: var(--gold); font-size: 24px; }
+.title.s { font-size: 18px; }
+.sub { font-size: 13px; color: var(--sub); }
+.center { text-align: center; }
+.label { font-size: 13px; letter-spacing: .2em; color: var(--sub); }
+.word { font-family: var(--mincho); font-weight: 800; color: var(--cream2); line-height: 1.1; word-break: break-all; }
+.note-word { font-size: 13px; color: var(--sub); }
+.card { background: var(--cream); color: var(--bg); border-radius: 16px; border: 3px solid var(--gold); padding: 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.card .cap { font-size: 14px; font-weight: 700; letter-spacing: .2em; color: var(--red1); }
+.card .big { font-family: var(--mincho); font-weight: 800; color: var(--red1); line-height: 1; }
+.panel { background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.panel.warn b { color: var(--gold); }
+.scenes { display: flex; flex-direction: column; gap: 6px; }
+.scene { display: flex; gap: 12px; align-items: center; text-align: left; min-height: 48px; background: var(--panel); color: var(--cream); border: 2px solid var(--panel); border-radius: 10px; padding: 8px 12px; font-size: 15px; width: 100%; }
+.scene .l { width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: var(--bg); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+button.scene .l { background: var(--line); color: var(--cream); }
+button.scene.on { background: var(--cream); color: var(--bg); border-color: var(--gold); font-weight: 700; }
+button.scene.on .l { background: var(--red1); color: var(--cream2); }
+button.scene:disabled { opacity: .55; }
+.btn { height: 56px; border: 0; border-radius: 28px; background: var(--gold); color: var(--bg); font-size: 18px; font-weight: 700; width: 100%; }
+.btn.tall { height: 60px; border-radius: 30px; }
+.btn.ghost { background: transparent; color: var(--gold); border: 2px solid var(--gold); font-size: 16px; }
+.btn.sm { height: 44px; font-size: 15px; }
+.link { background: none; border: 0; color: var(--sub); font-size: 14px; padding: 12px; text-decoration: underline; min-height: 44px; }
+.spacer { flex-grow: 1; }
+.people { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.people li { display: flex; justify-content: space-between; align-items: center; background: var(--panel); border-radius: 10px; padding: 9px 14px; gap: 10px; }
+.people li .nm { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.people li.me .nm { font-weight: 700; }
+.people li .ic { width: 28px; height: 28px; }
+.people li .tag { font-size: 12px; color: var(--sub); }
+.people li.wait { background: none; border: 2px dashed var(--line); justify-content: center; color: var(--sub); font-size: 14px; }
+.pass { display: flex; justify-content: space-between; align-items: center; background: var(--cream); color: var(--bg); border-radius: 14px; border: 3px solid var(--gold); padding: 12px 16px; gap: 10px; }
+.pass .btn-o { height: 44px; padding: 0 16px; border: 2px solid var(--red1); border-radius: 22px; background: transparent; color: var(--red1); font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.timer { width: 64px; height: 64px; border-radius: 50%; border: 4px solid var(--gold); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.timer b { font-family: var(--mincho); font-weight: 800; font-size: 24px; line-height: 1; color: var(--gold); }
+.timer span { font-size: 11px; color: var(--sub); }
+.timer.hot { border-color: #ff7a59; }
+.timer.hot b { color: #ff7a59; }
+.bar { height: 6px; border-radius: 3px; background: var(--deep); overflow: hidden; }
+.bar i { display: block; height: 6px; background: var(--gold); border-radius: 3px; }
+.spot { border-radius: 50%; width: min(300px, 76vw); height: min(300px, 76vw); align-self: center; background: var(--cream2); color: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 0 0 10px var(--deep), 0 0 60px 20px rgba(255,246,224,.25); animation: spot 1s ease-out; padding: 20px; text-align: center; }
+.spot .cap { font-size: 13px; letter-spacing: .2em; color: var(--red1); font-weight: 700; }
+@keyframes spot { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+.mine { display: flex; gap: 14px; align-items: center; background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+.mine .l { width: 44px; height: 44px; border-radius: 50%; background: var(--gold); color: var(--bg); font-weight: 700; font-size: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.res { display: flex; justify-content: space-between; align-items: center; background: var(--panel); border-radius: 10px; padding: 11px 14px; gap: 10px; }
+.res .r { display: flex; gap: 12px; align-items: center; }
+.res .g { font-size: 14px; color: var(--sub); }
+.res .ok { font-weight: 700; color: var(--gold); }
+.actorbox { display: flex; justify-content: space-between; align-items: center; border: 2px solid var(--gold); border-radius: 12px; padding: 14px 16px; }
+.actorbox .pt { font-family: var(--mincho); font-weight: 800; font-size: 26px; color: var(--gold); }
+.awards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.award { background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; }
+.award .k { font-size: 13px; font-weight: 700; color: var(--gold); }
+.award .n { font-size: 17px; font-weight: 700; }
+.rank { display: flex; flex-direction: column; }
+.rank > div { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.rank > div:last-child { border-bottom: 0; }
+.rank .p { width: 24px; color: var(--gold); font-weight: 700; display: inline-block; }
+.field { display: block; font-size: 14px; font-weight: 700; margin: 6px 0 4px; }
+.in { height: 52px; width: 100%; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--cream); font-size: 18px; padding: 0 14px; }
+.icons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.icons button { background: var(--panel); border: 2px solid var(--panel); border-radius: 12px; color: var(--cream); font-size: 11px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; }
+.icons button.on { border-color: var(--gold); }
+.icons .ic { width: 44px; height: 44px; }
+.ic { display: inline-block; flex-shrink: 0; }
+.ic svg { width: 100%; height: 100%; display: block; }
+.err { color: #ff9b85; font-size: 14px; min-height: 1em; }
+.rules { font-size: 14px; line-height: 1.7; color: var(--cream); }
+.rules h3 { font-family: var(--mincho); color: var(--gold); margin: 10px 0 4px; font-size: 17px; }
+.rules ul { margin: 0; padding-left: 1.2em; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--cream); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; max-width: 90vw; }
+#toast.show { opacity: 1; }
+#toast.bad { background: #ff9b85; }
+#conn { font-size: 11px; color: var(--sub); text-align: center; padding: 6px; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+@media (prefers-reduced-motion: reduce) { .curtain.open::before, .curtain.open::after { display: none; } .spot { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>/* つなぎうた キャラアイコン（オリジナル描画） */
+(function (root) {
+  const ICONS = [
+    { id: 'elephant', name: '弱気な象', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e4edf6"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="70" rx="18" ry="15" fill="#b9bec8"/><ellipse cx="42" cy="84" rx="5" ry="3" fill="#b9bec8"/><ellipse cx="58" cy="84" rx="5" ry="3" fill="#b9bec8"/><ellipse cx="30" cy="50" rx="10" ry="17" fill="#b9bec8" transform="rotate(25 30 50)"/><ellipse cx="70" cy="50" rx="10" ry="17" fill="#b9bec8" transform="rotate(-25 70 50)"/><circle cx="50" cy="40" r="17" fill="#b9bec8"/><circle cx="43" cy="40" r="4.2" fill="#ffffff" stroke-width="2.2"/><circle cx="43" cy="40.8" r="2.3" fill="#3a2e26" stroke="none"/><circle cx="44" cy="39.6" r="0.9" fill="#ffffff" stroke="none"/><circle cx="57" cy="40" r="4.2" fill="#ffffff" stroke-width="2.2"/><circle cx="57" cy="40.8" r="2.3" fill="#3a2e26" stroke="none"/><circle cx="58" cy="39.6" r="0.9" fill="#ffffff" stroke="none"/><path d="M39 46q4 2 8 0M53 46q4 2 8 0" fill="none" stroke="#5aa9e6" stroke-width="2"/><path d="M37 33l6-4M63 33l-6-4" fill="none"/><path d="M50 47q1 12-7 12q-5-1-3-5" fill="none" stroke-width="9"/><path d="M50 47q1 12-7 12q-5-1-3-5" fill="none" stroke="#b9bec8" stroke-width="3.6"/><path d="M71 20q-4 6 0 8q4-2 0-8zM78 30q-3 4 0 6q3-2 0-6z" fill="#8ccbf0" stroke-width="1.8"/><path d="M17 66l-4-2M18 73h-5M83 66l4-2M82 73h5" fill="none" stroke-width="2"/></g></svg>' },
+    { id: 'giraffe', name: '首の短いキリン', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fdf1d6"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="77" rx="24" ry="14" fill="#f2c75c"/><circle cx="38" cy="76" r="3" fill="#c98a4b" stroke="none"/><circle cx="52" cy="82" r="3.5" fill="#c98a4b" stroke="none"/><circle cx="63" cy="73" r="3" fill="#c98a4b" stroke="none"/><path d="M42 30l-3-11M58 30l3-11" fill="none"/><circle cx="39" cy="18" r="3" fill="#c98a4b"/><circle cx="61" cy="18" r="3" fill="#c98a4b"/><ellipse cx="31" cy="36" rx="6" ry="3.5" fill="#f2c75c"/><ellipse cx="69" cy="36" rx="6" ry="3.5" fill="#f2c75c"/><ellipse cx="50" cy="44" rx="17" ry="17" fill="#f2c75c"/><circle cx="40" cy="37" r="2.5" fill="#c98a4b" stroke="none"/><circle cx="60" cy="35" r="2.2" fill="#c98a4b" stroke="none"/><ellipse cx="50" cy="53" rx="11" ry="7" fill="#f7e1a8"/><circle cx="43" cy="42" r="1.6" fill="#3a2e26"/><circle cx="57" cy="42" r="1.6" fill="#3a2e26"/><circle cx="46" cy="52" r="1" fill="#3a2e26"/><circle cx="54" cy="52" r="1" fill="#3a2e26"/><path d="M73 58q4 4 0 7" fill="none" stroke-width="2"/><path d="M77 55q5 7 0 13" fill="none" stroke-width="2"/></g></svg>' },
+    { id: 'lion', name: '全然怖くないライオン', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff0dc"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="73.0" cy="50.0" r="9" fill="#e8954a"/><circle cx="68.6" cy="63.5" r="9" fill="#e8954a"/><circle cx="57.1" cy="71.9" r="9" fill="#e8954a"/><circle cx="42.9" cy="71.9" r="9" fill="#e8954a"/><circle cx="31.4" cy="63.5" r="9" fill="#e8954a"/><circle cx="27.0" cy="50.0" r="9" fill="#e8954a"/><circle cx="31.4" cy="36.5" r="9" fill="#e8954a"/><circle cx="42.9" cy="28.1" r="9" fill="#e8954a"/><circle cx="57.1" cy="28.1" r="9" fill="#e8954a"/><circle cx="68.6" cy="36.5" r="9" fill="#e8954a"/><circle cx="50" cy="50" r="19" fill="#f6d184"/><circle cx="36" cy="34" r="4" fill="#f6d184"/><circle cx="64" cy="34" r="4" fill="#f6d184"/><circle cx="43" cy="47" r="1.6" fill="#3a2e26"/><circle cx="57" cy="47" r="1.6" fill="#3a2e26"/><path d="M39 41q4-2 7 1M61 41q-4-2-7 1" fill="none"/><path d="M47 53h6l-3 3z" fill="#e57d7d"/><path d="M44 59q3 3 6 0q3 3 6 0" fill="none"/><ellipse cx="38" cy="55" rx="3.5" ry="2.2" fill="#f4a3a3" stroke="none"/><ellipse cx="62" cy="55" rx="3.5" ry="2.2" fill="#f4a3a3" stroke="none"/><circle cx="73.0" cy="22.0" r="2.6" fill="#ffffff" stroke-width="2"/><circle cx="69.5" cy="26.8" r="2.6" fill="#ffffff" stroke-width="2"/><circle cx="64.0" cy="24.9" r="2.6" fill="#ffffff" stroke-width="2"/><circle cx="64.0" cy="19.1" r="2.6" fill="#ffffff" stroke-width="2"/><circle cx="69.5" cy="17.2" r="2.6" fill="#ffffff" stroke-width="2"/><circle cx="68" cy="22" r="2.4" fill="#ffd84a" stroke-width="2"/></g></svg>' },
+    { id: 'dog', name: '太った犬', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e6f2e0"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="68" rx="34" ry="25" fill="#e2b47e"/><ellipse cx="50" cy="74" rx="20" ry="15" fill="#f4dcb6" stroke="none"/><path d="M24 90q2 4 7 3M76 90q-2 4-7 3" fill="none"/><circle cx="50" cy="42" r="19" fill="#e2b47e"/><path d="M33 33q-8 4-6 18q5 1 8-6M67 33q8 4 6 18q-5 1-8-6" fill="#9a6a42"/><circle cx="43" cy="40" r="1.6" fill="#3a2e26"/><circle cx="57" cy="40" r="1.6" fill="#3a2e26"/><ellipse cx="50" cy="47" rx="3.5" ry="2.5" fill="#3a2e26"/><path d="M44 52q6 4 12 0" fill="none"/><path d="M48 54q2 7 4 0" fill="#ef8a8a" stroke-width="2"/><path d="M38 58q12 6 24 0" fill="none" stroke-width="2"/><ellipse cx="38" cy="47" rx="3.5" ry="2.2" fill="#f4a3a3" stroke="none"/><ellipse cx="62" cy="47" rx="3.5" ry="2.2" fill="#f4a3a3" stroke="none"/></g></svg>' },
+    { id: 'cat', name: '寒そうな猫', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e1eefa"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="77" rx="15" ry="13" fill="#c9c3bd"/><path d="M33 34l2-15 11 9M67 34l-2-15-11 9" fill="#c9c3bd"/><circle cx="50" cy="44" r="18" fill="#c9c3bd"/><path d="M40 42l4 2-4 2M60 42l-4 2 4 2" fill="none" stroke-width="2.2"/><ellipse cx="50" cy="49" rx="3" ry="2.2" fill="#5d9bd5"/><path d="M43 55l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2" fill="none" stroke-width="2"/><path d="M31 60q19 9 38 0l1 7q-20 9-40 0z" fill="#e0605a"/><path d="M58 64l4 16 7-2-4-14" fill="#e0605a"/><path d="M19 36l-4 4 4 4-4 4M81 36l4 4-4 4 4 4" fill="none" stroke-width="2.2"/><path d="M22 70h8M26 66v8M23 67l6 6M29 67l-6 6" fill="none" stroke-width="1.8"/></g></svg>' },
+    { id: 'pig', name: '美味しそうな豚', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fde4e4"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M35 38l-4-13 13 7M65 38l4-13-13 7" fill="#f7b3c2"/><circle cx="50" cy="52" r="20" fill="#f7b3c2"/><ellipse cx="50" cy="57" rx="8" ry="6" fill="#f390a8"/><circle cx="47" cy="57" r="1.1" fill="#3a2e26"/><circle cx="53" cy="57" r="1.1" fill="#3a2e26"/><circle cx="42" cy="47" r="1.6" fill="#3a2e26"/><circle cx="58" cy="47" r="1.6" fill="#3a2e26"/><path d="M46 66q4 2 8 0" fill="none"/><ellipse cx="37" cy="58" rx="3.5" ry="2.2" fill="#f4a3a3" stroke="none"/><ellipse cx="63" cy="58" rx="3.5" ry="2.2" fill="#f4a3a3" stroke="none"/><path d="M17 40v14q0 4 3 4v24M14 40v8q0 4 6 4q6 0 6-4v-8M20 40v8" fill="none"/><path d="M82 40q-6 8-2 18h2v24" fill="#e8e8e8"/><path d="M43 28q-3-5 0-9M50 26q-3-5 0-10M57 28q-3-5 0-9" fill="none" stroke-width="2"/></g></svg>' },
+    { id: 'monkey', name: 'いたずら好きのサル', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#f3ead8"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="46" r="9" fill="#a8754a"/><circle cx="72" cy="46" r="9" fill="#a8754a"/><circle cx="28" cy="46" r="4.5" fill="#f2c9a0" stroke="none"/><circle cx="72" cy="46" r="4.5" fill="#f2c9a0" stroke="none"/><circle cx="50" cy="46" r="21" fill="#a8754a"/><path d="M50 40q-6-8-13-3q-5 6 0 14q-3 12 13 13q16-1 13-13q5-8 0-14q-7-5-13 3z" fill="#f2c9a0"/><circle cx="43" cy="45" r="1.6" fill="#3a2e26"/><path d="M54 45q3-3 6 0" fill="none"/><path d="M38 38l6 2M62 37l-6 3" fill="none"/><circle cx="48" cy="52" r="0.9" fill="#3a2e26"/><circle cx="52" cy="52" r="0.9" fill="#3a2e26"/><path d="M41 56q9 7 18 0z" fill="#ffffff"/><path d="M53 59q2 6 5 1" fill="#ef8a8a" stroke-width="2"/><path d="M60 78q4-8 12-8q-2 6 6 10q-8 2-10-2q-2 6-8 0z" fill="#f6dc5a"/></g></svg>' },
+    { id: 'sheep', name: '毛を刈られず伸び放題の羊', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e9eedb"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M38 82v10M48 84v9M56 84v9M64 82v10" fill="none"/><circle cx="30" cy="36" r="11" fill="#fbf8ef"/><circle cx="44" cy="28" r="11" fill="#fbf8ef"/><circle cx="58" cy="28" r="11" fill="#fbf8ef"/><circle cx="71" cy="36" r="11" fill="#fbf8ef"/><circle cx="76" cy="52" r="11" fill="#fbf8ef"/><circle cx="72" cy="67" r="11" fill="#fbf8ef"/><circle cx="58" cy="75" r="11" fill="#fbf8ef"/><circle cx="42" cy="75" r="11" fill="#fbf8ef"/><circle cx="28" cy="67" r="11" fill="#fbf8ef"/><circle cx="24" cy="52" r="11" fill="#fbf8ef"/><circle cx="50" cy="52" r="24" fill="#fbf8ef" stroke="none"/><ellipse cx="50" cy="56" rx="9" ry="11" fill="#6b5a4e"/><circle cx="44" cy="47" r="6" fill="#fbf8ef"/><circle cx="50" cy="45" r="6" fill="#fbf8ef"/><circle cx="56" cy="47" r="6" fill="#fbf8ef"/><circle cx="46" cy="55" r="1.2" fill="#ffffff" stroke="none"/><circle cx="54" cy="55" r="1.2" fill="#ffffff" stroke="none"/><path d="M47 62q3 2 6 0" fill="none" stroke="#fbf8ef" stroke-width="2"/><path d="M33 50q3 4 0 8M67 50q-3 4 0 8M50 32q4 3 8 0" fill="none" stroke-width="2"/></g></svg>' },
+    { id: 'penguin', name: '勉強ができそうなペンギン', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e1ebf5"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="42" cy="91" rx="6" ry="3" fill="#f0a040"/><ellipse cx="58" cy="91" rx="6" ry="3" fill="#f0a040"/><ellipse cx="50" cy="60" rx="24" ry="30" fill="#3f4f66"/><ellipse cx="50" cy="66" rx="15" ry="21" fill="#ffffff"/><ellipse cx="50" cy="45" rx="15" ry="11" fill="#ffffff" stroke="none"/><circle cx="43" cy="44" r="5.5" fill="none" stroke-width="2.2"/><circle cx="57" cy="44" r="5.5" fill="none" stroke-width="2.2"/><path d="M48.5 44h3" fill="none" stroke-width="2.2"/><circle cx="43" cy="44" r="1.3" fill="#3a2e26"/><circle cx="57" cy="44" r="1.3" fill="#3a2e26"/><path d="M46 51l4 4 4-4z" fill="#f0a040"/><path d="M28 27l22-9 22 9-22 9z" fill="#2a2f3a"/><path d="M37 31v6q13 5 26 0v-6" fill="#2a2f3a"/><path d="M72 27v12" fill="none" stroke="#e8b830"/><circle cx="72" cy="40" r="1.8" fill="#e8b830" stroke="#e8b830"/><path d="M37 70l13 4 13-4v14l-13 4-13-4z" fill="#7ab0e0"/><path d="M50 74v14" fill="none"/></g></svg>' },
+    { id: 'camel', name: 'やる気のないラクダ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fbeed3"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M30 80q2-22 18-24q6-12 14-2q8-10 14 2q10 4 10 24z" fill="#d9a86a"/><path d="M40 80v8M70 80v8" fill="none"/><path d="M12 80h78" fill="none" stroke-width="2"/><ellipse cx="24" cy="72" rx="13" ry="9" fill="#d9a86a"/><ellipse cx="17" cy="64" rx="3" ry="2" fill="#d9a86a"/><path d="M22 69h7M22 69q3.5 2 7 0" fill="#3a2e26" stroke-width="2"/><path d="M13 76q4 3 8 1q-2 3-6 3z" fill="#c08850"/><path d="M15 79v4" fill="none" stroke="#7ab0e0" stroke-width="2"/><path d="M44 46c-6 0-8-6-3-8c0-5 7-5 8-1c5-1 6 5 2 7c-1 3-5 3-7 2z" fill="#ffffff" stroke-width="2"/><circle cx="36" cy="56" r="1.8" fill="#ffffff" stroke-width="1.8"/><circle cx="31" cy="62" r="1.2" fill="#ffffff" stroke-width="1.5"/></g></svg>' },
+    { id: 'flamingo', name: '太って飛べそうにないフラミンゴ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fde6ee"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M46 72l-2 12l-6 8M58 72l2 20" fill="none" stroke-width="2.4"/><path d="M34 50c-10-10-10-24-1-28" fill="none" stroke-width="9"/><path d="M34 50c-10-10-10-24-1-28" fill="none" stroke="#f59ab4" stroke-width="3.6"/><ellipse cx="54" cy="55" rx="26" ry="21" fill="#f59ab4"/><path d="M72 48q10-6 12-2q-4 6-12 8" fill="#f8bccd"/><path d="M40 52q-10-4-10 2q4 4 10 2" fill="#f8bccd"/><circle cx="37" cy="22" r="8" fill="#f59ab4"/><circle cx="38" cy="20" r="1.6" fill="#3a2e26"/><path d="M43 21q8 1 8 7q-1 2-3 1q-1-4-5-4z" fill="#ffffff"/><path d="M48 26q1 3 3 3" fill="#3a2e26" stroke-width="2"/><path d="M84 36v4M88 38l-3 3M78 44l-1-3" fill="none" stroke-width="2"/><path d="M52 62q4 2 8 0" fill="none" stroke-width="2"/></g></svg>' },
+    { id: 'gorilla', name: '眼鏡をかけた雌ゴリラ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ece6f3"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="48" r="6" fill="#5d5a61"/><circle cx="74" cy="48" r="6" fill="#5d5a61"/><path d="M28 52c0-24 10-32 22-32s22 8 22 32c0 18-10 26-22 26s-22-8-22-26z" fill="#5d5a61"/><path d="M34 42q16-8 32 0q4 6-4 8h-24q-8-2-4-8z" fill="#b8a79a"/><ellipse cx="50" cy="61" rx="15" ry="11" fill="#b8a79a"/><circle cx="42" cy="44" r="6" fill="#ffffff" fill-opacity="0.5"/><circle cx="58" cy="44" r="6" fill="#ffffff" fill-opacity="0.5"/><path d="M48 44h4M36 43l-6-2M64 43l6-2" fill="none"/><circle cx="42" cy="44" r="1.3" fill="#3a2e26"/><circle cx="58" cy="44" r="1.3" fill="#3a2e26"/><path d="M38 39l-2-2M62 39l2-2" fill="none" stroke-width="2"/><ellipse cx="46" cy="58" rx="1.4" ry="1" fill="#3a2e26"/><ellipse cx="54" cy="58" rx="1.4" ry="1" fill="#3a2e26"/><path d="M44 66q6 3 12 0" fill="#e86a8a" stroke-width="2.4"/><ellipse cx="36" cy="56" rx="3.5" ry="2.2" fill="#f3a0b8" stroke="none"/><ellipse cx="64" cy="56" rx="3.5" ry="2.2" fill="#f3a0b8" stroke="none"/><path d="M60 24l-10-6v12zM60 24l10-6v12z" fill="#f36b9c"/><circle cx="60" cy="24" r="2.5" fill="#f36b9c"/></g></svg>' },
+    { id: 'squirrel', name: '笑いが止まらないリス', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fbeadb"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-12 50 60)"><path d="M64 88c20-4 24-32 12-44c-8-8-20-4-18 6c8 2 10 14 2 24" fill="#d9894a"/><ellipse cx="50" cy="74" rx="16" ry="16" fill="#d9894a"/><ellipse cx="50" cy="76" rx="10" ry="11" fill="#f4d3ac"/><path d="M37 66q4 12 13 10" fill="none" stroke-width="9"/><path d="M37 66q4 12 13 10" fill="none" stroke="#d9894a" stroke-width="3.6"/><path d="M63 66q-4 12-13 10" fill="none" stroke-width="9"/><path d="M63 66q-4 12-13 10" fill="none" stroke="#d9894a" stroke-width="3.6"/><path d="M35 30l-2-13 10 7M65 30l2-13-10 7" fill="#d9894a"/><circle cx="50" cy="42" r="18" fill="#d9894a"/><path d="M37 34l6 3-6 3M63 34l-6 3 6 3" fill="none" stroke-width="2.6"/><path d="M35 43q-3 5 0 7q3-2 0-7zM65 43q-3 5 0 7q3-2 0-7z" fill="#8ccbf0" stroke-width="1.8"/><circle cx="50" cy="42" r="1.2" fill="#3a2e26"/><path d="M41 46q9 18 18 0z" fill="#d9534f"/><path d="M45 53q5-4 10 0q-5 4-10 0z" fill="#f39a9a" stroke="none"/></g><path d="M16 30l6 3M14 42h7M18 54l6-2M84 26l-6 4M86 38h-7M82 50l-6-1" fill="none" stroke-width="2.4"/></g></svg>' },
+    { id: 'bear', name: '冬眠中の熊', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e2def0"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 82q0-26 36-28q38 0 38 28z" fill="#a0703f"/><path d="M10 82h82" fill="none" stroke-width="2"/><circle cx="29" cy="58" r="5" fill="#a0703f"/><circle cx="48" cy="54" r="5" fill="#a0703f"/><circle cx="38" cy="66" r="15" fill="#a0703f"/><ellipse cx="38" cy="72" rx="7" ry="5" fill="#e1c39a"/><ellipse cx="38" cy="70" rx="2.5" ry="1.8" fill="#3a2e26"/><path d="M29 63q3 2 6 0M41 63q3 2 6 0" fill="none" stroke-width="2.2"/><path d="M36 75q2 2 4 0" fill="none" stroke-width="2"/><circle cx="42" cy="77" r="1.6" fill="#cfe8ff" stroke-width="1.6"/><path d="M60 74q4 4 10 2M72 72q4 4 10 2" fill="none" stroke-width="2"/><path d="M60 40h7l-7 8h7" fill="none"/><path d="M72 28h9l-9 10h9" fill="none"/><path d="M52 22h5l-5 6h5" fill="none"/></g></svg>' },
+    { id: 'redpanda', name: '立ち上がって威嚇しているレッサーパンダ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fbe5d8"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M60 78q20 2 26-10" fill="none" stroke-width="11"/><path d="M60 78q20 2 26-10" fill="none" stroke="#c8562e" stroke-width="5.4"/><path d="M72 80l3-6M79 77l3-6" fill="none" stroke="#5a2e1e" stroke-width="2.4"/><path d="M40 92v-8M60 92v-8" fill="none" stroke="#5a2e1e" stroke-width="7"/><path d="M38 56q-14-8-18-24M62 56q14-8 18-24" fill="none" stroke-width="11"/><path d="M38 56q-14-8-18-24M62 56q14-8 18-24" fill="none" stroke="#5a2e1e" stroke-width="5.4"/><ellipse cx="50" cy="68" rx="15" ry="20" fill="#5a2e1e"/><ellipse cx="50" cy="66" rx="9" ry="13" fill="#c8562e" stroke="none"/><path d="M34 28l2-12 9 7M66 28l-2-12-9 7" fill="#c8562e"/><circle cx="50" cy="36" r="16" fill="#c8562e"/><path d="M36 40q4-6 8 0q6 4 12 0q4-6 8 0q2 10-14 12q-16-2-14-12z" fill="#ffffff"/><circle cx="40" cy="30" r="3" fill="#ffffff" stroke="none"/><circle cx="60" cy="30" r="3" fill="#ffffff" stroke="none"/><circle cx="43" cy="36" r="1.6" fill="#3a2e26"/><circle cx="57" cy="36" r="1.6" fill="#3a2e26"/><path d="M38 32l7 2M62 32l-7 2" fill="none" stroke-width="2"/><ellipse cx="50" cy="42" rx="2.2" ry="1.6" fill="#3a2e26"/><path d="M46 46q4-3 8 0" fill="none" stroke-width="2"/><path d="M14 22l4 4M12 32h5M86 22l-4 4M88 32h-5" fill="none" stroke-width="2"/></g></svg>' },
+    { id: 'molerat', name: 'きょとんとしているハダカデバネズミ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#f4e8f0"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M26 90q-2-44 24-50q26 6 24 50z" fill="#f2bfae"/><circle cx="50" cy="48" r="18" fill="#f2bfae"/><circle cx="43" cy="44" r="1.1" fill="#3a2e26"/><circle cx="57" cy="44" r="1.1" fill="#3a2e26"/><path d="M44 36q6 2 12 0M40 54q-4 2-6 0M60 54q4 2 6 0M36 70q4 3 8 1M58 78q4 2 8-1" fill="none" stroke-width="2"/><ellipse cx="50" cy="54" rx="6" ry="4" fill="#eaa592"/><path d="M46 57h8v12h-8z" fill="#fffbea"/><path d="M50 57v12" fill="none" stroke-width="2"/><path d="M68 22q0-7 7-7t7 7q0 5-7 7v4" fill="none" stroke-width="3"/><circle cx="75" cy="39" r="1.6" fill="#3a2e26"/></g></svg>' },
+    { id: 'capybara', name: '水風呂で震えているカピバラ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#dff1f4"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M28 64v-26q0-16 22-16q22 0 22 16v26z" fill="#a98058"/><ellipse cx="34" cy="22" rx="4" ry="3" fill="#a98058"/><ellipse cx="66" cy="22" rx="4" ry="3" fill="#a98058"/><ellipse cx="50" cy="50" rx="13" ry="9" fill="#8e6a48"/><circle cx="40" cy="36" r="1.4" fill="#3a2e26"/><circle cx="60" cy="36" r="1.4" fill="#3a2e26"/><path d="M37 33l5-2M63 33l-5-2" fill="none" stroke-width="2"/><ellipse cx="45" cy="47" rx="1.4" ry="1" fill="#3a2e26"/><ellipse cx="55" cy="47" rx="1.4" ry="1" fill="#3a2e26"/><path d="M44 54l2-2 2 2 2-2 2 2 2-2 2 2" fill="none" stroke-width="2"/><path d="M8 62q8-4 14 0t14 0t14 0t14 0t14 0t14 0v14q-6 22-42 22t-42-22z" fill="#9fd3ea"/><path d="M60 62l8-6 7 6-7 7z" fill="#ffffff" stroke-width="2.2"/><path d="M22 70l6-5 6 5-6 6z" fill="#ffffff" stroke-width="2.2"/><path d="M20 32l-4 3 4 3-4 3M80 32l4 3-4 3 4 3" fill="none" stroke-width="2.2"/></g></svg>' },
+    { id: 'crocodile', name: '温泉でのぼせているワニ', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fde6dc"/><g stroke="#3a2e26" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="40" r="8" fill="#7fb069"/><circle cx="46" cy="38" r="8" fill="#7fb069"/><path d="M18 70v-12q0-14 18-14h40q12 0 12 10v8q0 8-10 8z" fill="#7fb069"/><path d="M27 40q3 3 6 0M43 38q3 3 6 0" fill="none" stroke-width="2.2"/><ellipse cx="82" cy="49" rx="1.6" ry="1" fill="#3a2e26"/><path d="M36 62h46" fill="none" stroke-width="2.4"/><path d="M42 62l2 4 2-4M52 62l2 4 2-4M62 62l2 4 2-4M72 62l2 4 2-4" fill="#ffffff" stroke-width="1.8"/><ellipse cx="30" cy="56" rx="7" ry="4.5" fill="#e8524a" stroke="none" fill-opacity="0.75"/><ellipse cx="62" cy="53" rx="9" ry="4" fill="#e8524a" stroke="none" fill-opacity="0.6"/><path d="M20 28l32-5l3 6-34 4z" fill="#ffffff"/><path d="M30 27v5M41 25v5" fill="none" stroke="#7ab0e0" stroke-width="1.8"/><path d="M8 68q8-4 14 0t14 0t14 0t14 0t14 0t14 0v8q-6 22-42 22t-42-22z" fill="#f7c7a2"/><path d="M66 40q-4-5 0-10M78 38q-4-5 0-10M14 40q-4-5 0-10" fill="none" stroke-width="2.2"/><path d="M86 44l3-2M86 50l4 0" fill="none" stroke="#e05050" stroke-width="1.8"/></g></svg>' },
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = ICONS; else root.TU_ICONS = ICONS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* 家族ゲーム共通: 合言葉→家族キー、Firebase RTDB の REST/SSE クライアント、木の操作、参加中の一覧。
+ * 家族ホールデム（../../ポーカー/src/net.js, commit 9980293）から共通部分だけを取り出したもの。元は短歌（../../ゲーム/src/core.js）。
+ * 新しいゲームには tools/new_game.cjs が src/famnet.js として写す。ブラウザでは window.FAMNET、Node では module.exports。 */
+(function (root) {
+  'use strict';
+  const isNode = typeof module !== 'undefined' && module.exports;
+
+  // ---- 合言葉 → 家族キー（全ゲーム共通。データは {家族キー}/{ゲームの id} 以下） ----
+  const FAMILY_SALT = 'tsunagiuta-v1:';
+  const enc = (s) => new TextEncoder().encode(s);
+  const hex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  async function familyKey(pass) {
+    return 'f_' + hex(await root.crypto.subtle.digest('SHA-256', enc(FAMILY_SALT + String(pass).normalize('NFC').trim()))).slice(0, 32);
+  }
+
+  // ---- 木の操作（SSE の put / patch） ----
+  function splitPath(path) { return String(path || '/').split('/').filter(Boolean); }
+  const isEmpty = (v) => v == null || (typeof v === 'object' && Object.keys(v).length === 0);
+  const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+  function prune(node) {
+    if (!node || typeof node !== 'object') return node;
+    for (const k of Object.keys(node)) { node[k] = prune(node[k]); if (isEmpty(node[k])) delete node[k]; }
+    return isEmpty(node) ? null : node;
+  }
+  function applyPut(tree, path, data) {
+    const parts = splitPath(path);
+    if (parts.length === 0) return data == null ? null : clone(data);
+    tree = tree && typeof tree === 'object' ? tree : {};
+    let node = tree;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!node[parts[i]] || typeof node[parts[i]] !== 'object') node[parts[i]] = {};
+      node = node[parts[i]];
+    }
+    const last = parts[parts.length - 1];
+    if (data == null) delete node[last]; else node[last] = clone(data);
+    return prune(tree);
+  }
+  function applyPatch(tree, path, data) {
+    for (const k of Object.keys(data || {})) tree = applyPut(tree, (path === '/' ? '' : path) + '/' + k, data[k]);
+    return tree;
+  }
+  function asArray(v) {
+    if (Array.isArray(v)) return v;
+    if (!v || typeof v !== 'object') return [];
+    const out = [];
+    for (const k of Object.keys(v)) if (/^\d+$/.test(k)) out[Number(k)] = v[k];
+    return out;
+  }
+
+  /** 番号つきキー（h0, h1… / a0, a1…）を数値順に、0 から最初の欠番の手前まで */
+  function seq(obj, prefix) {
+    const out = [];
+    if (!obj || typeof obj !== 'object') return out;
+    for (let i = 0; ; i++) { const v = obj[prefix + i]; if (v == null) break; out.push(v); }
+    return out;
+  }
+
+
+  /** 参加中（45秒以内に presence を書いた人）。名前順 */
+  function onlinePlayers(tree, now, offset) {
+    const ps = (tree && tree.presence) || {};
+    const t = now + (offset || 0);
+    return Object.keys(ps)
+      .filter((pid) => ps[pid] && typeof ps[pid].lastSeen === 'number' && t - ps[pid].lastSeen < 45000)
+      .map((pid) => ({ pid, name: String(ps[pid].name || ''), icon: ps[pid].icon || null }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ja') || a.pid.localeCompare(b.pid));
+  }
+
+  // ---- REST / SSE クライアント（短歌の写し） ----
+  class DeniedError extends Error {}
+  class DbClient {
+    constructor(baseUrl, key, opts) {
+      opts = opts || {};
+      this.base = String(baseUrl).replace(/\/+$/, '') + '/' + key;
+      this.fetch = opts.fetch || root.fetch.bind(root);
+      this.ES = opts.EventSource || root.EventSource;
+      this.tree = null; this.es = null; this.ready = false;
+    }
+    url(path) { return this.base + (path ? '/' + splitPath(path).join('/') : '') + '.json'; }
+    listen(onChange, onStatus) {
+      this.onChange = onChange; this.onStatus = onStatus || function () {};
+      if (this.es) this.es.close();
+      const es = new this.ES(this.url(''));
+      this.es = es;
+      this.lastEvent = Date.now();
+      const alive = () => { this.lastEvent = Date.now(); };
+      const handle = (type) => (ev) => {
+        if (es !== this.es) return;
+        alive();
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { this.onStatus('error', 'bad event: ' + ev.data); return; }
+        if (!msg) return;
+        this.tree = type === 'put' ? applyPut(this.tree, msg.path, msg.data) : applyPatch(this.tree, msg.path, msg.data);
+        const first = type === 'put' && msg.path === '/';
+        if (first) this.ready = true;
+        onChange(this.tree);
+        if (first) this.onStatus('connected');
+      };
+      es.addEventListener('put', handle('put'));
+      es.addEventListener('patch', handle('patch'));
+      es.addEventListener('keep-alive', alive);
+      es.addEventListener('cancel', () => { es.close(); this.onStatus('denied'); });
+      es.addEventListener('auth_revoked', () => { es.close(); this.onStatus('denied'); });
+      es.onerror = () => {
+        if (es !== this.es) return;
+        if (es.readyState !== 2) { this.onStatus('reconnecting'); return; }
+        this.get('').then(
+          () => { this.onStatus('reconnecting'); setTimeout(() => this.ensureOpen(), 3000); },
+          (e) => {
+            if (e instanceof DeniedError) this.onStatus('denied');
+            else { this.onStatus('reconnecting', e.message); setTimeout(() => this.ensureOpen(), 5000); }
+          });
+      };
+    }
+    close() { if (this.es) this.es.close(); this.onChange = null; }
+    ensureOpen(maxSilenceMs) {
+      if (!this.es || !this.onChange) return;
+      const silent = maxSilenceMs && Date.now() - this.lastEvent > maxSilenceMs;
+      if (this.es.readyState === 2 || silent) this.listen(this.onChange, this.onStatus);
+    }
+    async send(method, path, value) {
+      const res = await this.fetch(this.url(path), { method, body: value === undefined ? undefined : JSON.stringify(value) });
+      if (res.status === 401 || res.status === 403) throw new DeniedError(method + ' ' + path + ' denied');
+      if (!res.ok) throw new Error(method + ' ' + path + ' → ' + res.status + ' ' + (await res.text()));
+      return res.json();
+    }
+    get(path) { return this.send('GET', path); }
+    put(path, value) { return this.send('PUT', path, value); }
+    patch(path, value) { return this.send('PATCH', path, value); }
+    remove(path) { return this.send('DELETE', path); }
+  }
+
+  // ---- 操作の道具 ----
+  const SERVER_TIME = { '.sv': 'timestamp' };
+  const ignoreDenied = (e) => { if (!(e instanceof DeniedError)) throw e; return false; };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  const api = { FAMILY_SALT, SERVER_TIME, familyKey, applyPut, applyPatch, asArray, seq, onlinePlayers, DbClient, DeniedError, ignoreDenied, newId };
+  if (isNode) module.exports = api;
+  else root.FAMNET = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>window.ENGIHA_ODAI = {"letters":["A","B","C","D","E","F","G","H"],"items":[{"id":1,"word":"えー","kind":"normal","scenes":["宿題が増えたと聞いて","プレゼントが予想以上で驚いて","信じられないうわさを聞いて","何を言うか考えながら","聞こえなくて聞き返す","自分だけおやつが無くて","友だちの手品に感心して","発表の番が自分に回ってきて"]},{"id":2,"word":"うん","kind":"normal","scenes":["元気よく返事","話を聞いていない生返事","泣きながらうなずく","しぶしぶ認める","ないしょ話でこっそり","眠くてたまらない","おいしいものを味わって納得","本当は分かっていないのに"]},{"id":3,"word":"ちょっと","kind":"normal","scenes":["順番を抜かされて怒る","お店で店員さんを呼ぶ","くすぐられて笑いながら","「少しだけ」とおねだり","ないしょ話に呼び寄せる","転びそうな人をあわてて止める","ほめられて照れる","ゲームのいいところで話しかけられて"]},{"id":4,"word":"なんで","kind":"normal","scenes":["身に覚えがないのに怒られて","ふしぎでたまらない小さな子","テストが0点でぼうぜん","サプライズがばれていて","漫才のツッコミ","泣きながら問いつめる","推理中の探偵のひとりごと","冷蔵庫のプリンが消えていて"]},{"id":5,"word":"すごい","kind":"normal","scenes":["花火を見上げて","お世辞で棒読み","赤ちゃんが初めて立った","自分のテストの点に自分で驚く","友だちの自慢話にうんざり","激辛カレーを食べて","種が分からない手品を見て","ライバルの実力をくやしいけど認める"]},{"id":6,"word":"ありがとう","kind":"normal","scenes":["ずっと欲しかったプレゼントをもらって","いらない物をもらって","卒業式で先生に","落とし物を拾ってくれた知らない人に","照れくさくて小声で家族に","命を助けてもらって","皮肉をこめて","寝ぼけながら"]},{"id":7,"word":"ごめん","kind":"normal","scenes":["肩がぶつかって軽く","大事な花びんを割ってしまって","笑いをこらえながら","本当は悪いと思っていない","遅刻して走ってきて息切れ","告白を断る","電話で聞き取れなくて","寝ている人を起こしてしまい小声で"]},{"id":8,"word":"おはよう","kind":"normal","scenes":["元気いっぱいの朝","寝坊して大あわて","好きな人に緊張しながら","昼すぎに起きてきた人へ、あきれて","かぜで声が出ない","けんかした次の日、気まずく","校長先生が全校のみんなに","ペットにでれでれ"]},{"id":9,"word":"まじで","kind":"normal","scenes":["くじ引きで1等が当たった","テストが明日だと今知った","友だちの話をうたがう","感動して涙ぐむ","怒りが爆発する寸前","興味はないけど相づち","真剣にお願いする","こわい話を聞いて"]},{"id":10,"word":"もう","kind":"normal","scenes":["怒りの限界","おなかいっぱい","「着いたの？」と早さに驚く","あまえてすねる","牛のまね","笑いすぎて苦しい","疲れはててあきらめる","待ちくたびれて"]},{"id":11,"word":"やばい","kind":"normal","scenes":["寝坊に気づいた瞬間","おいしすぎて","テスト前なのに何もしていない","かわいすぎる子犬を見て","先生が後ろに立っていた（小声）","おばけ屋敷の中で","山の上からの絶景","トイレに間に合いそうにない"]},{"id":12,"word":"そうなんだ","kind":"normal","scenes":["初めて知って感心","興味ゼロ","ショックな知らせを聞いて","知っていたのに知らないふり","なぞが解けてすっきり","うそだと見ぬいている","友だちの悲しい話によりそう","うらやましくてくやしい"]},{"id":13,"word":"おいしい","kind":"normal","scenes":["ひと口目の感動","本当はまずいのに気をつかって","熱すぎてハフハフ","高級すぎて緊張","テレビの食レポ風","辛さがあとから来る","口いっぱいにほおばって","久しぶりの家の味にしみじみ"]},{"id":14,"word":"だいじょうぶ","kind":"normal","scenes":["転んだ友だちを心配して","全然平気じゃないのに強がる","泣く子をなぐさめる","おかわりを断る","自信満々で「まかせろ」","不安で何度も確認","お医者さんが安心させる","怒って突き放す"]},{"id":15,"word":"ねえ","kind":"normal","scenes":["あまえておねだり","怒って呼び止める","授業中にこっそり","遠くにいる人に","「そうだよねえ」と同意を求める","無視されて3回目","寝ている人をそっと起こす","大発見を早く伝えたい"]},{"id":16,"word":"いいよ","kind":"normal","scenes":["こころよく貸してあげる","しぶしぶ","謝られて許す","すねて「もう知らない」","かくれんぼの合図","遠慮して断る","写真をとりながらポーズをほめる","告白にOKする"]},{"id":17,"word":"へぇ","kind":"normal","scenes":["豆知識に感心","まったく興味なし","うたがっている","友だちの自慢にいやみっぽく","驚きすぎて声が裏返る","恋の話をニヤニヤ聞きながら","むずかしすぎて分からない","スマホを見ながら"]},{"id":18,"word":"ただいま","kind":"normal","scenes":["学校から元気に帰宅","仕事でくたくた","悪い点のテストを隠して","長い旅行から久しぶりに","夜おそく、こっそり","だれもいない家に","いいことがあってうきうき","雨でびしょぬれ"]},{"id":19,"word":"わかった","kind":"normal","scenes":["なぞが解けた瞬間","しつこく言われてうんざり","本当は分かっていない","真剣に約束する","泣きながら","無線で隊長に答える隊員","ないしょの作戦に小声で","元気な幼稚園児"]},{"id":20,"word":"うそ","kind":"normal","scenes":["信じられないほど良い知らせ","悪い知らせにぼうぜん","「じょうだんでした」と明るく","うそを見ぬいて問いつめる","さいふを忘れたと気づいて","あこがれの人に会えた","おばけを見てしまった","友だちのほら話に笑いながら"]},{"id":21,"word":"はい","kind":"normal","scenes":["出席の返事","怒られて反省","電話に出る","物を手渡す","答えたくて手を挙げる","やる気のない返事","写真をとる合図","プロポーズへの返事"]},{"id":22,"word":"まって","kind":"normal","scenes":["置いていかれそう","笑いすぎて苦しい","どろぼうを追う警察官","何かに気づいて考えこむ","電車のドアが閉まりそう","別れぎわに引き止める","注射の前、心の準備がまだ","犬にしつけ"]},{"id":23,"word":"おやすみ","kind":"normal","scenes":["眠くて限界","赤ちゃんにやさしく","けんか中でそっけなく","電話を切りたくない","まだ遊びたいのに言わされて","ホテルの人がていねいに","こわい話を聞いたあと","明日が楽しみでわくわく"]},{"id":24,"word":"いたい","kind":"normal","scenes":["足の小指をぶつけた","注射をがまん","かすり傷を大げさに","筋肉痛でじわじわ","友だちのすべったギャグに","肩もみが強いけど気持ちいい","泣きじゃくる小さな子","本当は痛いのに平気なふり"]},{"id":25,"word":"どうぞ","kind":"normal","scenes":["電車で席をゆずる","高級レストランの店員","最後の1個をしぶしぶ","ゆずり合いが続いてイライラ","自信作の料理を出す","おばけ屋敷の案内人","ノックに答える社長","小さな子のおままごと"]},{"id":26,"word":"がんばって","kind":"normal","scenes":["運動会で大声の応援","試験前の友だちにそっと","ひとごとで適当に","手術に向かう家族へ","自分に言い聞かせる","テレビの中の選手に向かって","ライバルに余裕たっぷり","泣きそうになりながら見送る"]},{"id":27,"word":"にゃー","kind":"normal","scenes":["あまえる猫","怒っている猫","おなかがすいた猫","眠い猫","猫のまねをさせられて恥ずかしい人","生まれたばかりの子猫","窓の外の鳥をねらう猫","病院に行きたくない猫"]},{"id":28,"word":"おーい","kind":"normal","scenes":["山の上から向こうの山へ","迷子を探して不安そうに","寝ている人を起こす","友だちを見つけてうれしい","ぼーっとしている人に","忘れ物をした人を追いかけて","無人島から船に助けを求める","井戸の底に向かって"]},{"id":29,"word":"できた","kind":"normal","scenes":["初めて逆上がりが成功","自信ありの料理が完成","宿題がやっと終わった","失敗作だけど一応","ないしょの作戦の準備完了","小さな子が一人でくつをはけた","徹夜で仕上げてへとへと","テスト中に小声で"]},{"id":30,"word":"さむい","kind":"normal","scenes":["真冬の朝、外に出た瞬間","プールから上がってふるえる","友だちのギャグに","ふとんから出たくない","雪がうれしくて大はしゃぎ","冷房がききすぎ、遠慮がちに","初めて雪を見た南の島の人","うす着で強がりながら"]},{"id":31,"word":"あれ","kind":"normal","scenes":["かぎが見つからない","知り合いに似た人を見かけて","計算が合わない","手品でコインが消えた","思っていた味とちがう","遠くの物を指して「取って」","名前が思い出せず「ほら、あれだよ」","自分の席に知らない人が座っている"]},{"id":32,"word":"よし","kind":"normal","scenes":["試合の前に気合いを入れる","犬をほめる","出発前の準備を確認","つりで魚がかかった","しぶしぶ覚悟を決める","むずかしい問題が解けた","指さし確認をする駅員さん","泣く子をなぐさめる"]},{"id":33,"word":"まあ","kind":"normal","scenes":["すてきな贈り物に感激","けんかをなだめる","しぶしぶ「いいけど」","味を聞かれて「ふつう」","あきれて言葉が出ない","孫の成長におどろく","うわさ話に食いつく","ほめられて照れかくし"]},{"id":34,"word":"えっ","kind":"normal","scenes":["急に名前を呼ばれて","聞きまちがいかとうたがう","値段を見て","好きな人に話しかけられて","うしろから肩をたたかれて","自分だけ知らされていなかった","うれしいサプライズ","忘れ物に気づいた"]},{"id":35,"word":"やった","kind":"normal","scenes":["テストで100点","授業中に小声でよろこぶ","棒読みでよろこぶふり","ついに宿題が終わった","いたずらされて「仕返しするぞ」","大失敗に気づいて青ざめる","遠足の日が晴れた","犯人が白状する"]},{"id":36,"word":"だめ","kind":"normal","scenes":["赤ちゃんがあぶない物をさわりそう","おねだりをきっぱり断る","テストの出来に落ちこむ","笑いすぎて限界","犬にしつけ","ないしょをばらされそうで小声","力つきてたおれこむ","本当はいいのにじらす"]},{"id":37,"word":"ちがう","kind":"normal","scenes":["ぬれぎぬを着せられて必死","先生がやさしく直す","クイズ番組の司会者","泣きながら","思っていた部屋とちがって","自分の作品に納得できない職人","図星を言われて照れながら","小声でこっそり教える"]},{"id":38,"word":"なるほど","kind":"normal","scenes":["説明が分かってすっきり","分かったふり","名探偵がひらめく","相手の作戦に感心、でもくやしい","聞き流す","大げさに感心してみせる","うたがいながら","メモを取りながら真剣に"]},{"id":39,"word":"ほんと","kind":"normal","scenes":["うれしくて聞き返す","うたがって聞き返す","信じてもらえず必死に","あきれて「まったくもう」","しみじみ同意","興味のない相づち","ショックで聞き返す","ないしょ話に目をかがやかせて"]},{"id":40,"word":"どうしよう","kind":"normal","scenes":["さいふを落とした","プレゼントが多すぎてうれしい","花びんを割ってしまい小声","メニューが決められない","迷子になって泣きそう","告白されてどきどき","寝坊して大あわて","晩ごはんをのんびり考える"]},{"id":41,"word":"すみません","kind":"normal","scenes":["お店で店員さんを呼ぶ","人ごみを通してもらう","大失敗を報告する","道をたずねる","足をふんでしまって","何度も注意されてふてくされ","親切にされて恐縮","静かな図書館で小声"]},{"id":42,"word":"どうも","kind":"normal","scenes":["軽いあいさつ","深々とお礼","漫才の登場","苦手な人に会って気まずく","「何かおかしい」とあやしむ探偵","荷物を受け取る","ほめられて照れながら","えらい人にぺこぺこ"]},{"id":43,"word":"おかえり","kind":"normal","scenes":["元気に出むかえる","帰りが遅くて怒っている","長い旅から帰った家族に涙","テレビを見たまま適当に","るすばんがさびしかった小さな子","サプライズをかくしてにやにや","落ちこんで帰ってきた人にやさしく","宇宙から帰った飛行士をむかえる"]},{"id":44,"word":"いってきます","kind":"normal","scenes":["元気に登校","遅刻しそう","行きたくない月曜日","大事な試合の朝","けんか中でぼそっと","遠足の日","寝ぼけたまま","遠くへ旅立つ日、さびしさをこらえて"]},{"id":45,"word":"もしもし","kind":"normal","scenes":["知らない番号から","仲良しの友だちから","電波が悪くて聞こえない","寝ていたところを起こされて","いたずら電話に怒って","好きな人からでどきどき","落とし物をした人を呼び止める","小さな子がおもちゃの電話で"]},{"id":46,"word":"バイバイ","kind":"normal","scenes":["また明日ね","引っこす親友に","けんか別れ","赤ちゃんに","遠くの人に大きく","早く帰ってほしいお客さんに","好きな人に照れながら","電車が出るまぎわにあわてて"]},{"id":47,"word":"おつかれ","kind":"normal","scenes":["部活帰りの友だちに軽く","大仕事を終えた仲間にしみじみ","自分へのひとりごと","画面を見たまま適当に","試合に負けた友だちをいたわる","マラソンを走り終えた人に","いやみっぽく","あくびまじり"]},{"id":48,"word":"かんぱい","kind":"normal","scenes":["お祝いで元気よく","優勝して大はしゃぎ","緊張しながら音頭をとる","子どもがジュースでまねっこ","何度目かでもう眠い","二人だけで静かに","しぶしぶ付き合う","負けを認める「完敗」"]},{"id":49,"word":"メェー","kind":"normal","scenes":["のんびり草を食べるヒツジ","迷子の子ヤギ","怒ったヤギ","眠いヒツジ","おなかがすいたヤギ","オオカミを見つけて仲間に知らせる","毛をかられてさむいヒツジ","まねをさせられて恥ずかしい人"]},{"id":50,"word":"じゃんけんぽん","kind":"normal","scenes":["元気いっぱい","給食の最後の1個をかけて真剣","負けつづけてやる気なし","あと出しをねらってゆっくり","小さな子に合わせてやさしく","罰ゲームがかかってこわごわ","テレビの司会者風","寝ている人を起こさないよう小声"]},{"id":51,"word":"なまむぎなまごめなまたまご","kind":"henka","scenes":["アナウンサーが自信満々で","かみそうでおそるおそる","怒りながら","眠くてたまらない","ないしょ話のように小声で","笑いをこらえながら","おばけが出そうでこわがりながら","選挙の演説風"],"note":"早口言葉"},{"id":52,"word":"きみがすきだ","kind":"henka","scenes":["勇気を出して初めての告白","卵は白身より黄身が好き","ペットの犬にでれでれ","別れぎわに泣きながら","ふられると分かっていて","劇の練習で棒読み","遠くの人に大声で","寝言で"]},{"id":53,"word":"ポペラムニョン","kind":"henka","scenes":["はじめましてのあいさつ","地球を征服すると宣言","宇宙船がこわれて困っている","地球の食べ物がおいしい","仲間とはぐれてさびしい","人間に見つかってあわてる","仲間にないしょの報告","故郷の星に帰れてうれしい"],"note":"宇宙人のことば"},{"id":54,"word":"ピンポーン","kind":"henka","scenes":["クイズに正解","元気な宅配便の人","何度も鳴らすせっかちな人","いたずらでこっそり鳴らす","夜中に鳴ってこわい","友だちの家に初めて来て緊張","バスを降りるときのボタン、のんびり","だれも出てこなくてしょんぼり"]},{"id":55,"word":"さん、に、いち","kind":"henka","scenes":["ロケットの発射","年越しのカウントダウン","爆弾を止めようとあせる","写真をとる","バンジージャンプの直前","さいみん術をかける","かくれんぼで早く探したい","注射の前に看護師さんがやさしく"]}]};</script>
+<script>/* あなた演技派ね。: 進行の再生（純粋な計算。仕様 docs/01_spec.md §2〜§4）
+ * 全端末が同じ meta と記録（log）から同じ状態を出す。乱数は使わない（くじは開演時に meta に書く）。
+ * ブラウザでは window.EGE、Node では module.exports。 */
+(function (root) {
+  'use strict';
+  const isNode = typeof module !== 'undefined' && module.exports;
+
+  const ENGINE_VER = 1;
+  const MIN_PLAYERS = 3, MAX_PLAYERS = 10, SCENES = 8;
+  const LIMIT = { role: 30000, vote: 20000, reveal: 15000 }; // ms。演技は制限なし
+  const KINDS = ['done', 'skip', 'next', 'to']; // log の種類（おぼえた・投票は人ごとの場所）
+
+  // ---- 開演時のくじ（乱数は呼び出し側から。rnd() は 0 以上 1 未満） ----
+  function shuffle(arr, rnd) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  /** 担当（席順）: 8人以下はかぶり無し、9人以上は8つ全部＋残りは無作為 */
+  function dealRoles(n, rnd) {
+    if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error(MIN_PLAYERS + '〜' + MAX_PLAYERS + '人で遊べます（いま' + n + '人）');
+    const all = shuffle([0, 1, 2, 3, 4, 5, 6, 7], rnd);
+    if (n <= SCENES) return all.slice(0, n);
+    const extra = []; for (let i = SCENES; i < n; i++) extra.push(Math.floor(rnd() * SCENES));
+    return shuffle(all.concat(extra), rnd);
+  }
+  /** 演技の順番（席番号の並び） */
+  function dealOrder(n, rnd) { return shuffle(Array.from({ length: n }, (_, i) => i), rnd); }
+  /**
+   * お題を選ぶ。used: 出たお題の id の配列。全部出ていたら一巡（reset）して、直前（last）以外から。
+   * 戻り値 { id, reset }
+   */
+  function pickOdai(ids, used, last, rnd) {
+    const u = new Set(used || []);
+    let pool = ids.filter((id) => !u.has(id)), reset = false;
+    if (pool.length === 0) { reset = true; pool = ids.filter((id) => id !== last); if (pool.length === 0) pool = ids.slice(); }
+    return { id: pool[Math.floor(rnd() * pool.length)], reset };
+  }
+
+  // ---- 再生 ----
+  /** 場面の印（to・skip・next の f に使う） */
+  const mark = (phase, k) => phase + ':' + k;
+
+  /** meta の形が正しいか（担当と順番の数・値）。正しくなければ理由の文字列 */
+  function badMeta(meta) {
+    const n = meta.players.length;
+    if (n < MIN_PLAYERS || n > MAX_PLAYERS) return '人数';
+    if (new Set(meta.players).size !== n) return '参加者の重複';
+    if (meta.roles.length !== n || !meta.roles.every((r) => Number.isInteger(r) && r >= 0 && r < SCENES)) return '担当';
+    if (meta.order.length !== n || new Set(meta.order).size !== n || !meta.order.every((s) => Number.isInteger(s) && s >= 0 && s < n)) return '順番';
+    return null;
+  }
+
+  /**
+   * 記録から状態を出す（仕様 §3 の表）。端末の時刻や presence は見ない。
+   * rec = { log: [{p,k,t,f?}]（番号順・欠番なし）, ok: {pid:{t}}, votes: {k:{pid:{v,t}}} }
+   * 戻り値 st = { n, pids, phase, turn, actor, start, deadline, mark, oks[], votes{seat:v}, turns[], scores[], hits[], guessed[], chances[], awards, stopped }
+   *   phase: 'role' | 'act' | 'vote' | 'reveal' | 'result'
+   *   turns[k] = { actor, role, votes:{seat:v}, correct:[seat], skipped }
+   */
+  function replay(meta, rec) {
+    const pids = meta.players.slice(), n = pids.length;
+    const roles = meta.roles, order = meta.order;
+    const log = (rec && rec.log) || [], okRec = (rec && rec.ok) || {}, voteRec = (rec && rec.votes) || {};
+    const st = {
+      n, pids, phase: 'role', turn: 0, start: meta.createdAt, oks: Array(n).fill(false), votes: {},
+      turns: [], scores: Array(n).fill(0), hits: Array(n).fill(0), guessed: Array(n).fill(0), chances: Array(n).fill(0),
+      awards: null, stopped: null,
+    };
+    const bad = badMeta(meta);
+    if (bad) { st.stopped = bad; return finish(st, order); }
+    const actorOf = (k) => order[k];
+    const begin = (phase, t) => { st.phase = phase; st.start = t; };
+    const nextTurn = (t) => {
+      st.turn += 1;
+      if (st.turn >= n) { begin('result', t); st.awards = awards(st); } else begin('act', t);
+    };
+    /** おぼえた: 参加者ごとの時刻（無ければ null） */
+    const okTimes = () => pids.map((pid) => { const r = okRec[pid]; return r && typeof r.t === 'number' ? r.t : null; });
+    /** 今の番の有効な票 {seat: {v,t}}（演じる人以外・開始以降・締め切り前・0..7） */
+    const validVotes = () => {
+      const out = {}, vr = voteRec[st.turn] || {};
+      const actor = actorOf(st.turn);
+      for (let s = 0; s < n; s++) {
+        const r = vr[pids[s]];
+        if (s === actor || !r || typeof r.t !== 'number' || !Number.isInteger(r.v) || r.v < 0 || r.v >= SCENES) continue;
+        if (r.t < st.start || r.t >= st.start + LIMIT.vote) continue;
+        out[s] = { v: r.v, t: r.t };
+      }
+      return out;
+    };
+    const plain = (vv) => { const o = {}; for (const s of Object.keys(vv)) o[s] = vv[s].v; return o; };
+    const finishTurn = (t, skipped) => {
+      const actor = actorOf(st.turn), role = roles[actor];
+      const votes = skipped ? {} : plain(validVotes());
+      const correct = Object.keys(votes).map(Number).filter((s) => votes[s] === role).sort((a, b) => a - b);
+      st.turns.push({ actor, role, votes, correct, skipped: !!skipped });
+      if (!skipped) for (let s = 0; s < n; s++) if (s !== actor) st.chances[s] += 1;
+      for (const s of correct) { st.scores[s] += 1; st.guessed[s] += 1; }
+      st.scores[actor] += correct.length; st.hits[actor] = correct.length;
+      if (skipped) nextTurn(t); else begin('reveal', t);
+    };
+    /** 人ごとの記録で今の場面が締まる時刻（締まらなければ null） */
+    const closeAt = () => {
+      if (st.phase === 'role') {
+        const ts = okTimes();
+        if (ts.some((t) => t == null)) return null;
+        const mx = Math.max(...ts);
+        return mx < st.start + LIMIT.role ? Math.max(mx, st.start) : null;
+      }
+      if (st.phase === 'vote') {
+        const vv = validVotes(), keys = Object.keys(vv);
+        if (keys.length < n - 1) return null;
+        return Math.max(...keys.map((s) => vv[s].t));
+      }
+      return null;
+    };
+    /** 時刻 t までに締まる場面を進める */
+    const settle = (t) => {
+      for (let guard = 0; guard < 4 * n + 4; guard++) {
+        const c = closeAt();
+        if (c == null || c > t) return;
+        if (st.phase === 'role') begin('act', c); else finishTurn(c, false);
+      }
+    };
+
+    for (const a of log) {
+      if (!a || typeof a.t !== 'number' || !KINDS.includes(a.k)) continue;
+      settle(a.t);
+      if (st.phase === 'result') break;
+      const seat = pids.indexOf(a.p);
+      const m = mark(st.phase, st.turn);
+      if (a.k === 'to') { // 時間切れ: 印が今と一致し、締め切りを過ぎていること（書いた人は誰でもよい）
+        const lim = LIMIT[st.phase];
+        if (!lim || a.f !== m || a.t < st.start + lim) continue;
+        if (st.phase === 'role') begin('act', a.t);
+        else if (st.phase === 'vote') finishTurn(a.t, false);
+        else if (st.phase === 'reveal') nextTurn(a.t);
+        continue;
+      }
+      if (seat < 0) continue; // 観戦者の記録は無視（時間切れ以外）
+      if (a.k === 'done') {
+        if (st.phase !== 'act' || seat !== actorOf(st.turn)) continue;
+        begin('vote', a.t);
+      } else if (a.k === 'skip') {
+        if (st.phase !== 'act' || a.f !== m) continue;
+        finishTurn(a.t, true);
+      } else if (a.k === 'next') {
+        if (st.phase !== 'reveal' || a.f !== m) continue;
+        nextTurn(a.t);
+      }
+    }
+    settle(Infinity);
+    st.oks = okTimes().map((t) => t != null);       // 画面用: おぼえた人
+    if (st.phase === 'vote') st.votes = plain(validVotes()); // 画面用: いまの番の票
+    return finish(st, order);
+  }
+  function finish(st, order) {
+    st.actor = st.phase === 'result' || st.stopped ? -1 : order[st.turn];
+    st.mark = mark(st.phase, st.turn);
+    st.deadline = !st.stopped && LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
+    return st;
+  }
+
+  /** 表彰（同点は全員。最大が 0 なら該当なし＝空） */
+  function awards(st) {
+    const best = (arr) => { const mx = Math.max(...arr); return mx > 0 ? arr.map((v, i) => (v === mx ? i : -1)).filter((i) => i >= 0) : []; };
+    const rank = st.scores.map((s, i) => ({ seat: i, score: s })).sort((a, b) => b.score - a.score || a.seat - b.seat);
+    let place = 0;
+    rank.forEach((r, i) => { if (i === 0 || r.score !== rank[i - 1].score) place = i + 1; r.place = place; });
+    return { star: best(st.scores), actor: best(st.hits), detective: best(st.guessed), rank };
+  }
+
+  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, badMeta, replay, awards };
+  if (isNode) module.exports = api;
+  else root.EGE = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* あなた演技派ね。: Firebase ルール・記録の読み書き・進行の当番（仕様 docs/01_spec.md §3〜§4）
+ * 進行の計算は engine.js、通信の部品は famnet.js。ブラウザでは window.GAME、Node では module.exports。 */
+(function (root) {
+  'use strict';
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const F = isNode ? require('./famnet.js') : root.FAMNET;
+  const E = isNode ? require('./engine.js') : root.EGE;
+  const ID = 'engiha'; // Firebase 上の置き場所 {家族キー}/engiha （台帳 games.json の id と同じ）
+  const ODAI_MAX = 55;
+
+  /**
+   * Firebase ルール（{家族キー}/engiha の部分）。共通の道具（ゲーム仕様書/tools/make_rules.cjs）が全ゲーム分にまとめる。
+   */
+  function rules(fk) {
+    const base = fk + '/' + ID;
+    const cur = "root.child('" + base + "/current').val() === $tid";
+    const open = "!root.child('" + base + "/tables/' + $tid + '/after').exists()"; // 授賞式で after が書かれたら、もう書けない
+    const once = (extra) => '!data.exists() && ' + cur + ' && ' + open + (extra ? ' && ' + extra : '');
+    const tNow = "newData.child('t').val() === now";
+    const kindOk = '(' + E.KINDS.map((k) => "newData.child('k').val() === '" + k + "'").join(' || ') + ')';
+    const vOk = '(' + Array.from({ length: E.SCENES }, (_, i) => "newData.child('v').val() === " + i).join(' || ') + ')';
+    const optStr = (p, max) => "(!newData.child('" + p + "').exists() || (newData.child('" + p + "').isString() && newData.child('" + p + "').val().length <= " + max + '))';
+    return {
+      presence: {
+        $pid: {
+          '.write': true,
+          '.validate': "newData.hasChildren(['name','lastSeen']) && newData.child('name').isString() && newData.child('name').val().length <= 12 && newData.child('lastSeen').isNumber() && " + optStr('icon', 20),
+        },
+      },
+      current: {
+        '.write': '!data.exists() || !newData.exists()',
+        '.validate': "newData.isString() && root.child('" + base + "/tables/' + newData.val() + '/meta').exists()",
+      },
+      // 出たお題（値はサーバー時刻。最大が直前のお題。一巡したら used ごと消す）
+      used: { '.write': true, $id: { '.validate': 'newData.val() === now && $id.matches(/^[0-9]+$/)' } },
+      // 演技派賞の受賞者（ゲームごとに一度だけ）。通算の回数はこれを名前ごとに数える
+      hall: {
+        $tid: {
+          '.write': '!data.exists() && ' + cur,
+          '.validate': "newData.hasChildren(['names','t']) && " + tNow,
+          names: { $i: { '.validate': 'newData.isString() && newData.val().length <= 12' } },
+          t: { '.validate': true },
+          $other: { '.validate': false },
+        },
+      },
+      tables: {
+        $tid: {
+          '.write': '!newData.exists()', // テーブルごと消す（中止・片付け）だけ
+          meta: {
+            '.write': '!data.exists()',
+            '.validate': "newData.hasChildren(['players','names','host','odai','roles','order','ver','createdAt']) && newData.child('players/2').exists() && !newData.child('players/" + E.MAX_PLAYERS + "').exists() && newData.child('roles/0').exists() && newData.child('order/0').exists() && newData.child('host').isString() && newData.child('odai').isNumber() && newData.child('odai').val() >= 1 && newData.child('odai').val() <= " + ODAI_MAX + " && newData.child('ver').isNumber() && newData.child('createdAt').val() === now",
+          },
+          ok: { $pid: { '.write': once(), '.validate': "newData.hasChildren(['t']) && " + tNow } },
+          votes: {
+            $k: {
+              $pid: {
+                '.write': once("$k.matches(/^[0-9]+$/)"),
+                '.validate': "newData.hasChildren(['v','t']) && " + tNow + ' && ' + vOk,
+              },
+            },
+          },
+          log: {
+            $i: {
+              '.write': once("$i.matches(/^a[0-9]+$/)"),
+              '.validate': "newData.hasChildren(['p','k','t']) && " + tNow + " && newData.child('p').isString() && newData.child('p').val().length <= 40 && " + kindOk +
+                " && (newData.child('k').val() === 'done' || (newData.child('f').isString() && newData.child('f').val().length <= 20))",
+            },
+          },
+          after: {
+            '.write': '!data.exists() && ' + cur,
+            '.validate': "newData.hasChildren(['k','by','t']) && " + tNow + " && (newData.child('k').val() === 'lobby' || newData.child('k').val() === 'again') && newData.child('by').isString()",
+          },
+          $other: { '.validate': false },
+        },
+      },
+      $other: { '.validate': false },
+    };
+  }
+
+  // ---- 木を読む ----
+  /** DB の tables/{tid} を整える。meta が無ければ null */
+  function parseTable(tid, raw) {
+    if (!raw || !raw.meta) return null;
+    const m = raw.meta;
+    const meta = {
+      players: F.asArray(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, odai: m.odai,
+      roles: F.asArray(m.roles), order: F.asArray(m.order), ver: m.ver, createdAt: m.createdAt,
+    };
+    // votes は番号（0,1,…）のキー。RTDB が配列で返すこともあるので、どちらでも {番: {pid:…}} にする
+    const votes = {};
+    const vr = raw.votes;
+    if (vr && typeof vr === 'object') for (const k of Object.keys(vr)) if (/^\d+$/.test(k) && vr[k]) votes[Number(k)] = vr[k];
+    return { id: tid, meta, log: F.seq(raw.log, 'a'), ok: raw.ok || {}, votes, after: raw.after || null };
+  }
+  /** 木から今のテーブルと状態。table が null ならロビー */
+  function derive(tree) {
+    const tid = tree && tree.current;
+    const table = tid && tree.tables ? parseTable(tid, tree.tables[tid]) : null;
+    if (!table) return { table: null, st: null, verMismatch: false };
+    if (table.meta.ver !== E.ENGINE_VER) return { table, st: null, verMismatch: true };
+    return { table, st: E.replay(table.meta, table), verMismatch: false };
+  }
+  /** 通算の演技派賞の回数（名前ごと） */
+  function hallCounts(tree) {
+    const out = {};
+    for (const h of Object.values((tree && tree.hall) || {})) for (const nm of F.asArray(h && h.names)) if (typeof nm === 'string') out[nm] = (out[nm] || 0) + 1;
+    return out;
+  }
+  /** 直前のお題（used の時刻が最大のもの） */
+  function lastOdai(tree) {
+    let best = null, bt = -Infinity;
+    for (const [id, t] of Object.entries((tree && tree.used) || {})) if (typeof t === 'number' && t > bt) { bt = t; best = Number(id); }
+    return best;
+  }
+
+  // ---- 書く（拒否＝他の人が先に書いた → false） ----
+  const Actions = {
+    presence(db, pid, name, icon) {
+      const v = { name: String(name).slice(0, 12), lastSeen: F.SERVER_TIME };
+      if (icon) v.icon = String(icon).slice(0, 20);
+      return db.put('presence/' + pid, v);
+    },
+    /**
+     * 開演。online: 参加者 [{pid,name,icon}]。odaiIds: お題の id の一覧。rnd: 乱数。now: サーバー時刻（片付けの基準）
+     * 戻り値: tid（自分が始めた）/ false（先に始められた）
+     */
+    async start(db, tree, online, pid, odaiIds, rnd, now) {
+      const n = online.length;
+      if (n < E.MIN_PLAYERS || n > E.MAX_PLAYERS) throw new Error(E.MIN_PLAYERS + '〜' + E.MAX_PLAYERS + '人で遊べます（いま' + n + '人）');
+      const cur = tree && tree.current;
+      // 古いテーブル（current 以外、60秒より前に作られたもの）を片付ける
+      for (const [old, tv] of Object.entries((tree && tree.tables) || {})) {
+        const made = tv && tv.meta && typeof tv.meta.createdAt === 'number' ? tv.meta.createdAt : 0;
+        if (old !== cur && (now == null || made < now - 60000)) await db.remove('tables/' + old).catch(F.ignoreDenied);
+      }
+      const usedIds = Object.keys((tree && tree.used) || {}).map(Number);
+      const pick = E.pickOdai(odaiIds, usedIds, lastOdai(tree), rnd);
+      const tid = F.newId();
+      const names = {}, icons = {};
+      for (const p of online) { names[p.pid] = p.name; if (p.icon) icons[p.pid] = p.icon; }
+      await db.put('tables/' + tid + '/meta', {
+        players: online.map((p) => p.pid), names, icons, host: pid, odai: pick.id,
+        roles: E.dealRoles(n, rnd), order: E.dealOrder(n, rnd), ver: E.ENGINE_VER, createdAt: F.SERVER_TIME,
+      });
+      let ok = false;
+      try { await db.put('current', tid); ok = true; } catch (e) { F.ignoreDenied(e); }
+      if (!ok) {
+        // current が中身の消えたテーブルを指して残っていたら片付けてもう一度（短歌・ポーカーと同じ）
+        try {
+          const c2 = await db.get('current');
+          if (c2 && c2 !== tid && !(await db.get('tables/' + c2 + '/meta'))) { await db.remove('current'); await db.put('current', tid); ok = true; }
+        } catch (e) { F.ignoreDenied(e); }
+      }
+      if (!ok) { await db.remove('tables/' + tid).catch(F.ignoreDenied); return false; }
+      if (pick.reset) await db.remove('used');
+      await db.put('used/' + pick.id, F.SERVER_TIME);
+      return tid;
+    },
+    /** おぼえた（一度だけ） */
+    async ok(db, tid, pid) {
+      try { await db.put('tables/' + tid + '/ok/' + pid, { t: F.SERVER_TIME }); return true; } catch (e) { return F.ignoreDenied(e); }
+    },
+    /** 投票（番 k に一度だけ） */
+    async vote(db, tid, k, pid, v) {
+      try { await db.put('tables/' + tid + '/votes/' + k + '/' + pid, { v, t: F.SERVER_TIME }); return true; } catch (e) { return F.ignoreDenied(e); }
+    },
+    /** 記録（done・skip・next・to）を i 番に書く。成功 true、先に書かれていたら false */
+    async act(db, tid, i, a) {
+      const v = { p: a.p, k: a.k, t: F.SERVER_TIME };
+      if (a.f != null) v.f = a.f;
+      try { await db.put('tables/' + tid + '/log/a' + i, v); return true; } catch (e) { return F.ignoreDenied(e); }
+    },
+    /** 演技派賞の受賞者を一度だけ書く（該当なしなら書かない） */
+    async hall(db, tid, names) {
+      if (!names.length) return false;
+      try { await db.put('hall/' + tid, { names, t: F.SERVER_TIME }); return true; } catch (e) { return F.ignoreDenied(e); }
+    },
+    /**
+     * 授賞式のあと: k='lobby'（待合室へ）／'again'（もう1ゲーム）。先に after を書けた1人だけが実行する。
+     * 戻り値: 'lobby' / 新しい tid / false（ほかの人が先に選んだ）
+     */
+    async after(db, tree, tid, k, pid, online, odaiIds, rnd, now, hallNames) {
+      try { await db.put('tables/' + tid + '/after', { k, by: pid, t: F.SERVER_TIME }); } catch (e) { return F.ignoreDenied(e); }
+      // 演技派賞がまだ書かれていなければ、current を消す前に書く（current がこのゲームのときしか書けないため）
+      if (hallNames && hallNames.length && !(tree && tree.hall && tree.hall[tid])) await Actions.hall(db, tid, hallNames);
+      if ((await db.get('current')) === tid) await db.remove('current');
+      if (k === 'lobby') return 'lobby';
+      const t2 = Object.assign({}, tree, { current: null });
+      return Actions.start(db, t2, online, pid, odaiIds, rnd, now);
+    },
+    /** 中止（ロビーに戻して、テーブルも消す） */
+    async abort(db, tid) {
+      const cur = await db.get('current');
+      if (cur !== tid) return false;
+      await db.remove('current').catch(F.ignoreDenied);
+      await db.remove('tables/' + tid).catch(F.ignoreDenied);
+      return true;
+    },
+  };
+
+  /**
+   * この端末が今書くべき進行の記録（誰が書いてもよい）。now はサーバー時刻
+   * { kind:'to', i, f, deadline } / { kind:'hall', names } / null
+   */
+  const TO_GRACE = 1500;
+  function duty(tree, table, st, now) {
+    if (!table || !st || st.stopped) return null;
+    if (st.phase === 'result') {
+      if (table.after || (tree && tree.hall && tree.hall[table.id])) return null;
+      const names = st.awards.actor.map((s) => String(table.meta.names[st.pids[s]] || '').slice(0, 12)).filter(Boolean);
+      return names.length ? { kind: 'hall', names } : null;
+    }
+    if (st.deadline == null) return null;
+    if (now >= st.deadline + TO_GRACE) return { kind: 'to', i: table.log.length, f: st.mark, deadline: st.deadline };
+    return null;
+  }
+
+  const api = { ID, ODAI_MAX, TO_GRACE, rules, parseTable, derive, hallCounts, lastOdai, Actions, duty };
+  if (isNode) module.exports = api;
+  else root.GAME = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+(function () {
+  'use strict';
+  // ======== 設定 ========
+  const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const VERSION = 'v1.0.0';
+  const HOME_URL = '/';
+  // =====================
+  const F = window.FAMNET, E = window.EGE, G = window.GAME, ODAI = window.ENGIHA_ODAI;
+  const LETTERS = ODAI.letters, ODAI_IDS = ODAI.items.map((x) => x.id);
+  const odaiOf = (id) => ODAI.items.find((x) => x.id === id) || null;
+  const PASS_MIN = 12;
+  const LS = { pid: 'tu.pid', name: 'tu.name', icon: 'tu.icon', pass: 'tu.pass', sound: 'engiha.sound' }; // 名前・アイコン・合言葉は全ゲーム共通
+  const ICONS = window.TU_ICONS || [];
+  const app = document.getElementById('app');
+  const params = new URLSearchParams(location.search);
+
+  // ---- 小道具 ----
+  function h(tag, attrs) {
+    const el = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    }
+    for (let i = 2; i < arguments.length; i++) {
+      const c = arguments[i];
+      if (c == null || c === false) continue;
+      (Array.isArray(c) ? c : [c]).forEach((x) => x != null && x !== false && el.append(x.nodeType ? x : document.createTextNode(String(x))));
+    }
+    return el;
+  }
+  const put = (el, ...xs) => { el.append(...xs.flat().filter((x) => x != null && x !== false)); return el; };
+  const iconById = (id) => ICONS.find((x) => x.id === id) || null;
+  function iconEl(id, size) {
+    const ic = iconById(id);
+    const el = h('span', { class: 'ic' });
+    el.style.width = el.style.height = (size || 28) + 'px';
+    if (ic) el.innerHTML = ic.svg; // 自前の定数 SVG のみ
+    return el;
+  }
+  let toastTimer;
+  function toast(msg, bad) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, bad ? 6000 : 2500);
+  }
+  function fail(e) { console.error(e); toast('エラー: ' + (e && e.message ? e.message : e), true); }
+  const isLocal = (host) => host === 'localhost' || host === '127.0.0.1';
+  function resolveDbUrl() {
+    const o = params.get('db');
+    if (o) {
+      let ok = false;
+      try { ok = isLocal(location.hostname) && isLocal(new URL(o).hostname); } catch (e) { ok = false; }
+      if (ok) return o;
+      console.warn('?db= は localhost でのみ有効です。無視しました');
+    }
+    return DB_URL;
+  }
+  function pid() {
+    let p = localStorage.getItem(LS.pid);
+    if (!p) { const a = new Uint32Array(3); crypto.getRandomValues(a); p = 'p' + Array.from(a, (x) => x.toString(36)).join(''); localStorage.setItem(LS.pid, p); }
+    return p;
+  }
+  function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+
+  // ---- 状態 ----
+  const S = {
+    me: pid(), name: localStorage.getItem(LS.name) || '', icon: localStorage.getItem(LS.icon) || '',
+    pass: localStorage.getItem(LS.pass) || '', sound: localStorage.getItem(LS.sound) !== 'off',
+    db: null, tree: null, offset: 0, conn: 'connecting',
+    view: { table: null, st: null, verMismatch: false },
+    busy: {}, screenKey: '', update: null, tick: null, joinMsg: '', editing: false, howto: false,
+    seenRole: {}, pick: null, fired: {}, toTries: {},
+  };
+  if (!iconById(S.icon) && ICONS.length) { S.icon = ICONS[Math.floor(Math.random() * ICONS.length)].id; localStorage.setItem(LS.icon, S.icon); }
+  if (location.hash.length > 1) {
+    let p = '';
+    try { p = decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { S.joinMsg = '招待リンクが壊れています'; }
+    if (p && p.length >= PASS_MIN) { localStorage.setItem(LS.pass, p); S.pass = p; }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  const serverNow = () => Date.now() + S.offset;
+
+  // ======== 音（WebAudio で合成。iPhone は最初のタップで有効にする） ========
+  let AC = null;
+  function audio() {
+    if (!S.sound) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!AC) AC = new Ctx();
+      if (AC.state === 'suspended') AC.resume();
+      return AC;
+    } catch (e) { console.warn('音を出せません', e); return null; }
+  }
+  document.addEventListener('pointerdown', () => { if (S.sound) audio(); }, { passive: true });
+  function tone(freq, dur, when, type, vol) {
+    const ac = audio(); if (!ac) return;
+    const t = ac.currentTime + (when || 0);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const SFX = {
+    tick: (last) => tone(last ? 1320 : 880, 0.12, 0, 'square', 0.15),
+    drumroll() {
+      const ac = audio(); if (!ac) return;
+      const len = Math.floor(ac.sampleRate * 0.04), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      for (let i = 0; i < 28; i++) {
+        const s = ac.createBufferSource(), g = ac.createGain();
+        s.buffer = buf; g.gain.value = 0.15 + i * 0.012; s.connect(g); g.connect(ac.destination);
+        s.start(ac.currentTime + i * 0.05);
+      }
+      tone(196, 0.5, 1.45, 'triangle', 0.35);
+    },
+    fanfare() { [[523, 0], [659, 0.15], [784, 0.3], [1047, 0.45], [784, 0.7], [1047, 0.85]].forEach(([f, w]) => tone(f, 0.3, w, 'triangle', 0.25)); },
+    turn() { tone(660, 0.15, 0, 'sine', 0.3); tone(990, 0.25, 0.15, 'sine', 0.3); },
+  };
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { console.warn('振動できません', e); } }
+  /** 同じ演出を一度だけ（key ごと） */
+  function once(key, fn) { if (S.fired[key]) return; S.fired[key] = true; try { fn(); } catch (e) { console.warn(e); } }
+  function confetti() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas');
+    if (!cv.getContext) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    cv.id = 'confetti';
+    document.body.append(cv);
+    const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+    const cols = ['#E3B04B', '#F6EBD7', '#9B2233', '#FFF6E0', '#7A1422'];
+    const ps = Array.from({ length: 120 }, () => ({ x: Math.random() * W, y: -Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, r: Math.random() * 6.28, c: cols[Math.floor(Math.random() * cols.length)] }));
+    const t0 = Date.now();
+    (function frame() {
+      ctx.clearRect(0, 0, W, H);
+      for (const p of ps) { p.x += p.vx; p.y += p.vy; p.r += 0.1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); }
+      if (Date.now() - t0 < 4000) requestAnimationFrame(frame); else cv.remove();
+    })();
+  }
+
+  // ======== 画面の切り替え ========
+  function show(key, build) {
+    if (key === S.screenKey) { if (S.update) S.update(); return; }
+    S.screenKey = key;
+    S.tick = null;
+    app.replaceChildren();
+    window.scrollTo && window.scrollTo(0, 0);
+    S.update = build(app) || null;
+    if (S.update) S.update();
+  }
+  const playing = () => { const v = S.view; return v.table && v.st && v.st.phase !== 'result' && v.table.meta.players.indexOf(S.me) >= 0; };
+  function curtain(opts) {
+    opts = opts || {};
+    const snd = h('button', { class: 'snd', 'aria-label': '音のオン・オフ', title: '音のオン・オフ', onclick: () => {
+      S.sound = !S.sound; localStorage.setItem(LS.sound, S.sound ? 'on' : 'off');
+      snd.textContent = S.sound ? '🔊' : '🔇';
+      if (S.sound) { audio(); tone(880, 0.1); }
+    } }, S.sound ? '🔊' : '🔇');
+    return h('div', { class: 'curtain' + (opts.tall ? ' tall' : '') + (opts.open ? ' open' : '') },
+      h('a', { class: 'home', href: HOME_URL, 'aria-label': 'ホームに戻る', title: 'ホームに戻る', onclick: (e) => {
+        if (playing() && !confirm('ゲームの途中です。ホームに戻りますか？（このページに戻れば続きから遊べます）')) e.preventDefault();
+      } }, '🏠'),
+      h('div', { class: 'rt' }, snd,
+        S.name && opts.profile ? h('button', { class: 'me', 'aria-label': 'プロフィール', onclick: () => { S.editing = true; S.screenKey = ''; render(); } }, iconEl(S.icon, 30)) : null));
+  }
+  function connText() {
+    const m = { connecting: 'つないでいます…', connected: 'つながっています', reconnecting: 'つなぎ直しています…', error: '通信エラー' };
+    return (m[S.conn] || '') + ' · ' + VERSION;
+  }
+  const connLine = () => h('div', { id: 'conn', text: connText() });
+  /** ボタンの処理。同じ種類（key）の二度押しだけを防ぐ（開演の書き込みが残っていても「おぼえた」は押せる） */
+  async function act(fn, key) {
+    key = key || 'main';
+    if (S.busy[key]) return;
+    S.busy[key] = true;
+    try { return await fn(); } catch (e) { fail(e); } finally { S.busy[key] = false; }
+  }
+  const nameOf = (table, p) => (p === S.me ? 'あなた' : String((table.meta.names || {})[p] || '？'));
+  const realName = (table, p) => String((table.meta.names || {})[p] || '？');
+
+  function render() {
+    if (!S.name || !S.pass || S.editing) return renderProfile();
+    if (S.howto) return renderHowto();
+    if (!S.db) { connect().catch(fail); return show('loading', (root) => { put(root, curtain(), h('main', null, h('p', { class: 'sub center', text: 'つないでいます…' }))); return null; }); }
+    if (!S.db.ready) return show('loading2', (root) => { put(root, curtain(), h('main', null, h('p', { class: 'sub center', text: 'つないでいます…' }), connLine())); return () => { const c = document.getElementById('conn'); if (c) c.textContent = connText(); }; });
+    const { table, st, verMismatch } = S.view;
+    if (!table) return renderLobby();
+    if (verMismatch) return renderVersion();
+    if (st.stopped) return renderStopped(table, st);
+    if (table.meta.players.indexOf(S.me) < 0) return renderWatch(table, st);
+    if (st.phase === 'role') return renderRole(table, st);
+    if (st.phase === 'act') return renderAct(table, st);
+    if (st.phase === 'vote') return renderVote(table, st);
+    if (st.phase === 'reveal') return renderReveal(table, st);
+    return renderResult(table, st);
+  }
+
+  // ======== 入口（プロフィール。名前・アイコン・合言葉は全ゲーム共通） ========
+  function renderProfile() {
+    show('profile', (root) => {
+      const first = !S.name || !S.pass;
+      const nameIn = h('input', { class: 'in', type: 'text', value: S.name, maxlength: 12, placeholder: '例：おばあちゃん', autocomplete: 'nickname' });
+      const passIn = S.pass ? null : h('input', { class: 'in', type: 'text', placeholder: 'ほかの家族ゲームと同じ合言葉', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const err = h('div', { class: 'err' });
+      let icon = S.icon;
+      const grid = h('div', { class: 'icons' });
+      const paint = () => grid.replaceChildren(...ICONS.map((ic) => h('button', { class: ic.id === icon ? 'on' : null, onclick: () => { icon = ic.id; paint(); } }, iconEl(ic.id, 44), ic.name)));
+      paint();
+      const go = () => {
+        const name = nameIn.value.trim().slice(0, 12);
+        if (!name) { err.textContent = '名前を入れてください'; return; }
+        if (passIn) {
+          const p = passIn.value.trim();
+          if (p.length < PASS_MIN) { err.textContent = '合言葉は ' + PASS_MIN + ' 文字以上です。招待リンクから開くのが簡単です'; return; }
+          S.pass = p; localStorage.setItem(LS.pass, p);
+        }
+        S.name = name; localStorage.setItem(LS.name, name);
+        S.icon = icon; localStorage.setItem(LS.icon, icon);
+        S.joinMsg = ''; S.editing = false;
+        audio();
+        if (S.db) { heartbeat(); S.screenKey = ''; render(); } else connect().catch(fail);
+      };
+      put(root, curtain({ tall: first }),
+        h('main', null,
+          first ? h('div', { class: 'center' }, h('h1', { class: 'title', style: 'font-size:40px;line-height:1.25;margin:0' }, 'あなた', h('br'), '演技派ね。'), h('div', { class: 'sub', text: '声と表情だけで演じて、当て合うゲーム' })) : h('div', { class: 'title', text: 'プロフィール' }),
+          h('div', null, h('label', { class: 'field', text: 'あなたの名前（12文字まで）' }), nameIn),
+          h('div', null, h('label', { class: 'field', text: 'アイコン' }), grid),
+          passIn ? h('div', null, h('label', { class: 'field', text: '家族の合言葉' }), passIn) : null,
+          h('div', { class: 'err', text: S.joinMsg }), err,
+          h('button', { class: 'btn', onclick: go }, first ? '楽屋に入る' : 'これでOK'),
+          !first ? h('button', { class: 'link', onclick: () => { S.editing = false; S.screenKey = ''; render(); } }, 'やめる') : null,
+          h('button', { class: 'link', onclick: () => { S.howto = true; S.screenKey = ''; render(); } }, '遊び方を見る')));
+      return null;
+    });
+  }
+
+  // ======== 遊び方 ========
+  function renderHowto() {
+    show('howto', (root) => {
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'title', text: '遊び方' }),
+        h('div', { class: 'rules' },
+          h('p', { text: '同じ部屋に集まって、各自のスマホで遊びます。3〜10人。全員が1回ずつ演じて、6人で約5分です。' }),
+          h('h3', { text: '流れ' }),
+          h('ul', null,
+            h('li', { text: 'お題発表：ことばと、A〜Hの8つの場面が出ます。' }),
+            h('li', { text: '自分の担当：自分だけの担当（A〜Hのどれか）が届きます。ほかの人に見せないで。' }),
+            h('li', { text: '演技：順番に1人ずつ、そのことばを担当の場面のつもりで、声と表情だけで演じます（ジェスチャーと、ことば以外のセリフは無し）。' }),
+            h('li', { text: '投票：演じた人が「演技おわり」を押すと20秒の投票。どの場面だったかを当てます。' }),
+            h('li', { text: '正解発表のあと、次の人へ。全員が終わったら授賞式です。' })),
+          h('h3', { text: '得点' }),
+          h('ul', null,
+            h('li', { text: '当てた人：1点' }),
+            h('li', { text: '演じた人：当ててくれた人数ぶんの点' }),
+            h('li', { text: '投票しなかった人：0点' })),
+          h('h3', { text: '表彰' }),
+          h('ul', null,
+            h('li', { text: '主演賞：合計点が1位' }),
+            h('li', { text: '演技派賞：一番多く当ててもらえた人（通算の回数が残ります）' }),
+            h('li', { text: '名探偵賞：一番多く当てた人' }),
+            h('li', { text: '同点はみんな受賞です。' }))),
+        h('button', { class: 'btn', onclick: () => { S.howto = false; S.screenKey = ''; render(); } }, 'もどる')));
+      return null;
+    });
+  }
+
+  // ======== 接続 ========
+  async function connect() {
+    if (S.connecting) return;
+    S.connecting = true;
+    try {
+      const url = resolveDbUrl();
+      if (S.db) S.db.close();
+      const fk = await F.familyKey(S.pass);
+      S.toTries = {};
+      const db = new F.DbClient(url, fk + '/' + G.ID);
+      S.db = db; S.conn = 'connecting';
+      db.listen(onTree, (st) => {
+        if (db !== S.db) return;
+        S.conn = st;
+        if (st === 'denied') denied('合言葉が違うか、Firebase のルールにこのゲームが入っていません');
+        render();
+      });
+      heartbeat();
+      render();
+    } finally { S.connecting = false; }
+  }
+  function denied(msg) {
+    if (S.db) S.db.close();
+    S.db = null; S.tree = null;
+    S.pass = ''; localStorage.removeItem(LS.pass);
+    S.joinMsg = msg; S.screenKey = '';
+  }
+  function heartbeat() {
+    if (!S.db || !S.name) return;
+    const t0 = Date.now();
+    G.Actions.presence(S.db, S.me, S.name, S.icon).then((res) => {
+      if (res && typeof res.lastSeen === 'number') S.offset = res.lastSeen - (t0 + (Date.now() - t0) / 2);
+      if (S.hbFailing) { S.hbFailing = false; toast('つながりました'); }
+    }, (e) => {
+      if (e instanceof F.DeniedError) {
+        if (S.db && S.db.ready) toast('Firebase のルールにこのゲームの部分がありません。ゲーム仕様書/firebase.rules.json を貼ってください', true);
+        return;
+      }
+      console.error(e);
+      if (!S.hbFailing) { S.hbFailing = true; toast('通信できません。電波を確認してください', true); }
+    });
+  }
+  setInterval(heartbeat, 15000);
+  setInterval(() => { if (S.db) S.db.ensureOpen(70000); }, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !S.db) return;
+    S.db.ensureOpen(30000); heartbeat();
+  });
+
+  function onTree(tree) {
+    S.tree = tree;
+    try { S.view = G.derive(tree); } catch (e) { fail(e); }
+    render();
+    runDuty();
+  }
+  const online = () => F.onlinePlayers(S.tree, Date.now(), S.offset);
+  const isOnline = (p) => p === S.me || online().some((x) => x.pid === p);
+
+  // ======== 誰が書いてもよい記録（時間切れ・演技派賞） ========
+  let dutyBusy = false, dutyPauseUntil = 0;
+  async function runDuty() {
+    const { table, st } = S.view;
+    if (!S.db || !table || !st || dutyBusy || Date.now() < dutyPauseUntil) return;
+    const d = G.duty(S.tree, table, st, serverNow());
+    if (!d) return;
+    dutyBusy = true;
+    try {
+      const k = table.id + ':' + (d.kind === 'to' ? d.f : 'hall');
+      if ((S.toTries[k] || 0) >= 3) return; // 書けたのに進まない（時計のずれ等）のは3回まで
+      if (S.toTries[k]) heartbeat(); // 時計を合わせ直す
+      if (d.kind === 'to') await G.Actions.act(S.db, table.id, d.i, { p: S.me, k: 'to', f: d.f });
+      else await G.Actions.hall(S.db, table.id, d.names);
+      S.toTries[k] = (S.toTries[k] || 0) + 1;
+    } catch (e) {
+      console.warn('時間切れ・演技派賞の書き込みに失敗。4秒後にもう一度', e);
+      dutyPauseUntil = Date.now() + 4000;
+    } finally { dutyBusy = false; }
+  }
+  setInterval(() => { runDuty(); if (S.tick) S.tick(); }, 250);
+
+  /** 記録（done・skip・next）を書く。番号を取り合って負けたら、場面が同じあいだだけ書き直す */
+  async function writeLog(k, mark) {
+    for (let tries = 0; tries < 4; tries++) {
+      const { table, st } = S.view;
+      if (!table || !st || st.mark !== mark) return false;
+      const a = { p: S.me, k };
+      if (k !== 'done') a.f = mark;
+      if (await G.Actions.act(S.db, table.id, table.log.length, a)) return true;
+      await new Promise((r) => setTimeout(r, 200)); // 先に書かれた記録が届くのを待つ
+    }
+    toast('書き込みが混み合っています。もう一度押してください', true);
+    return false;
+  }
+
+  // ======== 楽屋（待合室） ========
+  function renderLobby() {
+    show('lobby', (root) => {
+      const count = h('div', { class: 'sub' });
+      const list = h('ul', { class: 'people' });
+      const startBtn = h('button', { class: 'btn', onclick: () => act(async () => {
+        const on = online();
+        if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
+        const r = await G.Actions.start(S.db, S.tree, on, S.me, ODAI_IDS, rnd, serverNow());
+        if (r === false) toast('ほかの人が先に開演しました');
+      }, 'start') }, '開演する');
+      const shareBtn = h('button', { class: 'btn-o', onclick: () => {
+        const url = location.origin + location.pathname + '#' + encodeURIComponent(S.pass);
+        if (navigator.share) navigator.share({ title: 'あなた演技派ね。', text: '「あなた演技派ね。」で遊ぼう', url }).catch((e) => console.warn('共有をやめました', e));
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('リンクをコピーしました'), () => toast('コピーできませんでした', true));
+        else toast('この端末ではリンクを送れません', true);
+      } }, 'リンクを送る');
+      put(root, curtain({ profile: true }), h('main', null,
+        h('div', { class: 'row' }, h('div', { class: 'title', text: '楽屋（待合室）' }), count),
+        h('div', { class: 'pass' }, h('div', null, h('div', { style: 'font-size:13px;font-weight:700;color:#7A1422', text: '家族の合言葉入りのリンク' }), h('div', { style: 'font-size:13px', text: 'リンクから開けば、すぐ楽屋に入れます' })), shareBtn),
+        list,
+        h('div', { class: 'panel' }, h('div', { class: 'sub', style: 'line-height:1.6', text: '同じ部屋に集まって遊びます。3人から始められます。全員が1回ずつ演技して、約5分です。だれか1人が「開演する」を押すと、その人が座長です。' })),
+        h('div', { class: 'spacer' }),
+        startBtn,
+        h('button', { class: 'link', onclick: () => { S.howto = true; S.screenKey = ''; render(); } }, '遊び方を見る'),
+        connLine()));
+      return () => {
+        const on = online();
+        if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
+        const hall = G.hallCounts(S.tree);
+        const n = on.length;
+        count.textContent = n + '人 / 10人まで';
+        list.replaceChildren(...on.map((p) => h('li', { class: p.pid === S.me ? 'me' : null },
+          h('span', { class: 'nm' }, iconEl(p.icon, 28), p.name + (p.pid === S.me ? '（あなた）' : '')),
+          h('span', { class: 'tag', text: '演技派賞 ' + (hall[p.name] || 0) + '回' }))),
+          ...(n < E.MAX_PLAYERS ? [h('li', { class: 'wait', text: '入ってくるのを待っています' })] : []));
+        startBtn.textContent = n > E.MAX_PLAYERS ? '10人までです（いま' + n + '人）' : n < E.MIN_PLAYERS ? 'あと' + (E.MIN_PLAYERS - n) + '人を待っています' : '開演する（' + n + '人で始める）';
+        startBtn.disabled = n < E.MIN_PLAYERS || n > E.MAX_PLAYERS;
+      };
+    });
+  }
+  setInterval(() => { if (S.screenKey === 'lobby' && S.update) S.update(); }, 5000);
+
+  // ======== ゲーム画面の部品 ========
+  function wordBlock(od, size, label) {
+    return h('div', { class: 'center', style: 'display:flex;flex-direction:column;gap:2px' },
+      label ? h('div', { class: 'label', text: label }) : null,
+      h('div', { class: 'word', style: 'font-size:' + (od.word.length > 6 ? Math.round(size * 0.55) : size) + 'px', text: od.word }),
+      od.note ? h('div', { class: 'note-word', text: '（' + od.note + '）' }) : null);
+  }
+  function sceneList(od) {
+    return h('div', { class: 'scenes' }, od.scenes.map((s, i) => h('div', { class: 'scene' }, h('span', { class: 'l', text: LETTERS[i] }), s)));
+  }
+  function abortButton(table) {
+    return h('button', { class: 'link', onclick: () => act(async () => {
+      if (!confirm('このゲームを中止して、みんなの画面を楽屋に戻します。いいですか？')) return;
+      const done = await G.Actions.abort(S.db, table.id);
+      if (!done) toast('ほかの人がもう楽屋に戻しています');
+    }) }, 'ゲームを中止して楽屋に戻す');
+  }
+  /** 座長か（座長がロビーに見えなければ、参加者の誰でも座長の代わり。画面の上だけの判定） */
+  const canHost = (table) => table.meta.host === S.me || !isOnline(table.meta.host);
+  /** 残り秒数の表示（円＋棒） */
+  function timerEls(total) {
+    const num = h('b'), circle = h('div', { class: 'timer' }, num, h('span', { text: '秒' }));
+    const fill = h('i'), bar = h('div', { class: 'bar' }, fill);
+    const upd = (deadline) => {
+      const left = Math.max(0, deadline - serverNow());
+      const sec = Math.ceil(left / 1000);
+      num.textContent = String(sec);
+      circle.classList.toggle('hot', sec <= 5);
+      fill.style.width = Math.max(0, Math.min(100, (left / total) * 100)) + '%';
+      return sec;
+    };
+    return { circle, bar, upd };
+  }
+
+  // ======== お題発表 → 自分の担当 ========
+  function renderRole(table, st) {
+    const od = odaiOf(table.meta.odai);
+    const seat = table.meta.players.indexOf(S.me);
+    if (!S.seenRole[table.id] && !st.oks[seat]) {
+      return show('main:' + table.id, (root) => {
+        once('open:' + table.id, () => { tone(392, 0.4, 0, 'triangle', 0.25); tone(523, 0.6, 0.3, 'triangle', 0.25); });
+        put(root, curtain({ open: true }), h('main', null,
+          h('div', { class: 'row' }, h('div', { class: 'title s', text: 'あなた演技派ね。' }), h('div', { class: 'sub', text: st.n + '人で上演中' })),
+          wordBlock(od, 64, '今回のことば'),
+          sceneList(od),
+          h('div', { class: 'spacer' }),
+          h('button', { class: 'btn', onclick: () => { S.seenRole[table.id] = true; S.screenKey = ''; render(); } }, '自分の担当を見る'),
+          abortButton(table)));
+        return null;
+      });
+    }
+    const role = table.meta.roles[seat];
+    const turnNo = table.meta.order.indexOf(seat) + 1;
+    return show('role:' + table.id, (root) => {
+      const okBtn = h('button', { class: 'btn', onclick: () => act(async () => {
+        S.seenRole[table.id] = true;
+        await G.Actions.ok(S.db, table.id, S.me);
+      }) }, 'おぼえた');
+      const left = h('div', { class: 'sub center' });
+      put(root, curtain(), h('main', null,
+        wordBlock(od, 40, 'ことば'),
+        h('div', { class: 'card myrole', style: 'padding:24px 20px' },
+          h('div', { class: 'cap', text: 'あなたの担当' }),
+          h('div', { class: 'big', style: 'font-size:110px', text: LETTERS[role] }),
+          h('div', { style: 'font-size:22px;font-weight:700;text-align:center', text: od.scenes[role] })),
+        h('div', { class: 'panel warn' }, h('b', { text: 'この画面はほかの人に見せないで' }), h('div', { class: 'sub', style: 'font-size:14px', text: '声と表情だけで演じます。ジェスチャーは無しです。' })),
+        h('div', { class: 'row', style: 'border-top:1px solid var(--line);padding-top:14px' }, h('div', { text: 'あなたの出番' }), h('div', { class: 'title', text: st.n + '人中 ' + turnNo + '番目' })),
+        h('div', { class: 'spacer' }),
+        okBtn, left,
+        h('button', { class: 'link', onclick: () => { S.seenRole[table.id] = false; S.screenKey = ''; render(); } }, 'お題の一覧にもどる'),
+        abortButton(table)));
+      const upd = () => {
+        const v = S.view; if (!v.st || v.st.phase !== 'role') return;
+        const mine = v.st.oks[seat];
+        okBtn.disabled = !!mine;
+        okBtn.textContent = mine ? 'おぼえた ✓' : 'おぼえた';
+        const sec = Math.max(0, Math.ceil((v.st.deadline - serverNow()) / 1000));
+        left.textContent = 'おぼえた人 ' + v.st.oks.filter(Boolean).length + '人 / ' + v.st.n + '人 ・ あと' + sec + '秒で演技へ';
+      };
+      S.tick = upd;
+      return upd;
+    });
+  }
+
+  // ======== 演技 ========
+  function renderAct(table, st) {
+    const od = odaiOf(table.meta.odai);
+    const seat = table.meta.players.indexOf(S.me);
+    const actorPid = st.pids[st.actor];
+    const key = 'act:' + table.id + ':' + st.turn;
+    if (st.actor === seat) {
+      return show(key + ':me', (root) => {
+        once(key, () => { SFX.turn(); vibrate([120, 60, 120]); });
+        const role = table.meta.roles[seat];
+        put(root, curtain(), h('main', null,
+          h('div', { class: 'row' }, h('div', { class: 'sub', text: (st.turn + 1) + '番目 / ' + st.n + '人' }), h('b', { style: 'color:var(--gold)', text: 'あなたの番です' })),
+          h('div', { class: 'spot' }, h('div', { class: 'cap', text: 'このことばを演じて' }), h('div', { class: 'word', style: 'color:var(--bg);font-size:' + (od.word.length > 6 ? 36 : 76) + 'px', text: od.word }), od.note ? h('div', { style: 'font-size:12px', text: '（' + od.note + '）' }) : null),
+          h('div', { class: 'mine' }, h('div', { class: 'l', text: LETTERS[role] }), h('div', null, h('div', { class: 'sub', style: 'font-size:12px', text: 'あなたの担当（自分だけに見えています）' }), h('div', { style: 'font-size:18px;font-weight:700', text: od.scenes[role] }))),
+          h('div', { class: 'sub center', style: 'font-size:14px', text: '演技は1回。「もう1回見せて」は投票の前ならOKです。' }),
+          h('div', { class: 'spacer' }),
+          h('button', { class: 'btn tall', onclick: () => act(() => writeLog('done', st.mark)) }, '演技おわり（投票スタート）'),
+          abortButton(table)));
+        return null;
+      });
+    }
+    return show(key, (root) => {
+      const skipBox = h('div');
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'row' }, h('div', { class: 'sub', text: (st.turn + 1) + '番目 / ' + st.n + '人' }), h('div', { class: 'sub', text: '演技中' })),
+        h('div', { class: 'center' }, h('div', { class: 'title', text: realName(table, actorPid) + 'さんの演技中' }), h('div', { class: 'sub', text: '声と表情だけ。ジェスチャーは無しです' })),
+        wordBlock(od, 48),
+        h('div', { class: 'scenes' }, od.scenes.map((s, i) => h('button', { class: 'scene', disabled: true }, h('span', { class: 'l', text: LETTERS[i] }), s))),
+        h('div', { class: 'sub center', text: '演技が終わると投票が始まります' }),
+        skipBox,
+        abortButton(table)));
+      let shown = null;
+      const upd = () => {
+        const absent = !isOnline(actorPid);
+        const want = canHost(table) || absent ? (absent ? 'absent' : 'host') : 'none';
+        if (want === shown) return;
+        shown = want;
+        skipBox.replaceChildren(...(want === 'none' ? [] : [h('button', { class: 'btn ghost sm', onclick: () => act(async () => {
+          if (!confirm(realName(table, actorPid) + 'さんの番を飛ばしますか？（この番は0点になります）')) return;
+          await writeLog('skip', st.mark);
+        }) }, want === 'absent' ? realName(table, actorPid) + 'さんがいないので飛ばす' : 'この人を飛ばす')]));
+      };
+      S.tick = upd;
+      return upd;
+    });
+  }
+
+  // ======== 投票 ========
+  function renderVote(table, st) {
+    const od = odaiOf(table.meta.odai);
+    const seat = table.meta.players.indexOf(S.me);
+    const actorPid = st.pids[st.actor];
+    const key = 'vote:' + table.id + ':' + st.turn;
+    const voted = st.votes[seat];
+    const count = () => '投票ずみ ' + Object.keys(S.view.st.votes).length + '人 / ' + (st.n - 1) + '人';
+    if (st.actor === seat || voted !== undefined) {
+      return show(key + ':wait:' + (voted !== undefined ? voted : 'a'), (root) => {
+        const tm = timerEls(E.LIMIT.vote);
+        const cnt = h('div', { class: 'title center' });
+        put(root, curtain(), h('main', null,
+          h('div', { class: 'row' },
+            h('div', null, h('div', { class: 'sub', text: (st.actor === seat ? 'あなた' : realName(table, actorPid) + 'さん') + 'の「' + od.word + '」は' }), h('div', { class: 'word', style: 'font-size:26px', text: st.actor === seat ? 'みんなが投票中' : '投票しました' })),
+            tm.circle),
+          tm.bar,
+          voted !== undefined ? h('div', { class: 'mine' }, h('div', { class: 'l', text: LETTERS[voted] }), h('div', null, h('div', { class: 'sub', style: 'font-size:12px', text: 'あなたの予想' }), h('div', { style: 'font-weight:700', text: od.scenes[voted] }))) : null,
+          cnt,
+          h('div', { class: 'spacer' }),
+          abortButton(table)));
+        S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') { tm.upd(S.view.st.deadline); cnt.textContent = count(); } };
+        return S.tick;
+      });
+    }
+    if (!S.pick || S.pick.key !== key) S.pick = { key, v: null };
+    return show(key, (root) => {
+      const tm = timerEls(E.LIMIT.vote);
+      const cnt = h('div', { class: 'sub center' });
+      const btns = od.scenes.map((s, i) => h('button', { class: 'scene', 'aria-pressed': 'false', onclick: () => { S.pick.v = i; paint(); } }, h('span', { class: 'l', text: LETTERS[i] }), s));
+      const go = h('button', { class: 'btn', onclick: () => act(async () => {
+        if (S.pick.v == null) return;
+        const ok = await G.Actions.vote(S.db, table.id, st.turn, S.me, S.pick.v);
+        if (!ok) toast('もう投票ずみです');
+      }) }, '');
+      const paint = () => {
+        btns.forEach((b, i) => { b.classList.toggle('on', S.pick.v === i); b.setAttribute('aria-pressed', S.pick.v === i ? 'true' : 'false'); });
+        go.disabled = S.pick.v == null;
+        go.textContent = S.pick.v == null ? '場面を選んでください' : LETTERS[S.pick.v] + 'で投票する';
+      };
+      paint();
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'row' },
+          h('div', null, h('div', { class: 'sub', text: realName(table, actorPid) + 'さんの「' + od.word + '」は' }), h('div', { class: 'word', style: 'font-size:26px', text: 'どの場面？' })),
+          tm.circle),
+        tm.bar,
+        h('div', { class: 'scenes' }, btns),
+        h('div', { class: 'spacer' }),
+        go, cnt,
+        abortButton(table)));
+      let lastSec = null;
+      S.tick = () => {
+        if (!S.view.st || S.view.st.phase !== 'vote') return;
+        const sec = tm.upd(S.view.st.deadline);
+        if (sec !== lastSec && sec <= 5 && sec >= 1) SFX.tick(sec === 1);
+        lastSec = sec;
+        cnt.textContent = count();
+      };
+      return S.tick;
+    });
+  }
+
+  // ======== 正解発表 ========
+  function renderReveal(table, st) {
+    const od = odaiOf(table.meta.odai);
+    const tr = st.turns[st.turns.length - 1];
+    const actorPid = st.pids[tr.actor];
+    const key = 'reveal:' + table.id + ':' + st.turn;
+    return show(key, (root) => {
+      once(key, () => SFX.drumroll());
+      const nextBtn = h('button', { class: 'btn', onclick: () => act(() => writeLog('next', st.mark)) }, '');
+      const left = h('div', { class: 'sub center' });
+      const voters = st.pids.map((p, s) => s).filter((s) => s !== tr.actor);
+      const rows = voters.map((s) => {
+        const v = tr.votes[s];
+        const right = v === undefined ? [h('div', { class: 'g', text: '時間切れ' }), h('div', { class: 'g', text: '0点' })]
+          : v === tr.role ? [h('div', { class: 'g', text: LETTERS[v] }), h('div', { class: 'ok', text: '正解 +1' })]
+            : [h('div', { class: 'g', text: LETTERS[v] }), h('div', { class: 'g', text: 'はずれ' })];
+        return h('div', { class: 'res' }, h('div', { style: 'font-size:16px' + (st.pids[s] === S.me ? ';font-weight:700' : ''), text: nameOf(table, st.pids[s]) }), h('div', { class: 'r' }, right));
+      });
+      const last = st.turn + 1 >= st.n;
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'sub center', style: 'font-size:14px', text: realName(table, actorPid) + 'さんの「' + od.word + '」の正解は' }),
+        h('div', { class: 'card', style: 'flex-direction:row;gap:16px;justify-content:flex-start' },
+          h('div', { class: 'big', style: 'font-size:76px', text: LETTERS[tr.role] }),
+          h('div', { style: 'font-size:20px;font-weight:700', text: od.scenes[tr.role] })),
+        h('div', { class: 'title center', style: 'font-size:22px', text: voters.length + '人中 ' + tr.correct.length + '人が正解' }),
+        h('div', { class: 'scenes' }, rows),
+        h('div', { class: 'actorbox' }, h('div', null, h('div', { class: 'sub', style: 'font-size:12px', text: '演じた人' }), h('div', { style: 'font-size:17px;font-weight:700', text: nameOf(table, actorPid) })), h('div', { class: 'pt', text: '+' + tr.correct.length + '点' })),
+        h('div', { class: 'spacer' }),
+        nextBtn, left,
+        abortButton(table)));
+      S.tick = () => {
+        const v = S.view; if (!v.st || v.st.phase !== 'reveal') return;
+        const sec = Math.max(0, Math.ceil((v.st.deadline - serverNow()) / 1000));
+        const mine = actorPid === S.me || canHost(table);
+        nextBtn.style.display = mine ? '' : 'none';
+        nextBtn.textContent = last ? '授賞式へ' : '次の人へ（' + (st.turn + 2) + '番目 / ' + st.n + '人）';
+        left.textContent = 'あと' + sec + '秒で自動で' + (last ? '授賞式へ' : '次の人へ') + (mine ? '' : '（演じた人か座長が進めます）');
+      };
+      return S.tick;
+    });
+  }
+
+  // ======== 授賞式 ========
+  function renderResult(table, st) {
+    const key = 'result:' + table.id;
+    return show(key, (root) => {
+      once(key, () => { SFX.fanfare(); confetti(); });
+      const aw = st.awards;
+      const names = (arr) => arr.length ? arr.map((s) => nameOf(table, st.pids[s])).join('・') : '該当なし';
+      const hallNames = aw.actor.map((s) => realName(table, st.pids[s]).slice(0, 12));
+      const hallLine = h('div', { class: 'sub center' });
+      const choose = (k) => act(async () => {
+        const on = online();
+        if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
+        if (k === 'again' && (on.length < E.MIN_PLAYERS || on.length > E.MAX_PLAYERS)) { toast(E.MIN_PLAYERS + '〜' + E.MAX_PLAYERS + '人で遊べます（いま' + on.length + '人）。待合室へ戻ってください', true); return; }
+        const r = await G.Actions.after(S.db, S.tree, table.id, k, S.me, on, ODAI_IDS, rnd, serverNow(), hallNames);
+        if (r === false) toast('ほかの人が先に選びました');
+      }, 'after');
+      const mx = (arr) => Math.max(...arr);
+      const detLine = [...new Set(aw.detective.map((s) => st.chances[s] + '回中 ' + st.guessed[s] + '回当てた'))].join('・');
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'title center', style: 'letter-spacing:.15em', text: '授賞式' }),
+        h('div', { class: 'card' },
+          h('div', { class: 'cap', text: '主演賞' }),
+          h('div', { style: 'font-family:var(--mincho);font-weight:800;font-size:' + (aw.star.length > 1 ? 26 : 38) + 'px;line-height:1.2;text-align:center', text: names(aw.star) }),
+          aw.star.length ? h('div', { style: 'font-size:16px;font-weight:700', text: '合計 ' + mx(st.scores) + '点' }) : null),
+        h('div', { class: 'awards' },
+          h('div', { class: 'award' }, h('div', { class: 'k', text: '演技派賞' }), h('div', { class: 'n', text: names(aw.actor) }), aw.actor.length ? h('div', { class: 'sub', style: 'font-size:12px', text: mx(st.hits) + '人に当ててもらえた' }) : null),
+          h('div', { class: 'award' }, h('div', { class: 'k', text: '名探偵賞' }), h('div', { class: 'n', text: names(aw.detective) }), aw.detective.length ? h('div', { class: 'sub', style: 'font-size:12px', text: detLine }) : null)),
+        h('div', { class: 'rank' }, aw.rank.map((r) => h('div', null,
+          h('div', null, h('span', { class: 'p', text: String(r.place) }), h('span', { style: 'font-size:16px' + (st.pids[r.seat] === S.me ? ';font-weight:700' : ''), text: nameOf(table, st.pids[r.seat]) })),
+          h('b', { text: r.score + '点' })))),
+        hallLine,
+        h('div', { class: 'spacer' }),
+        h('div', { style: 'display:flex;gap:10px' },
+          h('button', { class: 'btn ghost', style: 'flex:1 1 0', onclick: () => choose('lobby') }, '待合室へ'),
+          h('button', { class: 'btn', style: 'flex:2 1 0', onclick: () => choose('again') }, 'もう1ゲーム')),
+        connLine()));
+      return () => {
+        const hall = G.hallCounts(S.tree);
+        const items = Object.entries(hall).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja')).slice(0, 6);
+        hallLine.textContent = items.length ? '通算の演技派賞：' + items.map(([nm, c]) => (nm === S.name ? 'あなた' : nm) + ' ' + c + '回').join(' ・ ') : '';
+      };
+    });
+  }
+
+  // ======== 観戦（途中参加は次のゲームから） ========
+  function renderWatch(table, st) {
+    const od = odaiOf(table.meta.odai);
+    const PH = { role: '担当を確認しています', act: '演技中', vote: '投票中', reveal: '正解発表', result: '授賞式' };
+    return show('watch:' + table.id + ':' + st.mark, (root) => {
+      const who = st.actor >= 0 && (st.phase === 'act' || st.phase === 'vote') ? realName(table, st.pids[st.actor]) + 'さんの' : '';
+      put(root, curtain({ profile: true }), h('main', null,
+        h('div', { class: 'title', text: '観戦中' }),
+        h('div', { class: 'panel' }, h('div', { class: 'sub', text: 'いま ' + st.n + '人で上演中です。途中参加は次のゲームからです。' })),
+        h('div', { class: 'center' }, h('div', { class: 'title s', text: who + PH[st.phase] })),
+        wordBlock(od, 48, '今回のことば'),
+        sceneList(od),
+        h('div', { class: 'spacer' }),
+        abortButton(table),
+        connLine()));
+      return null;
+    });
+  }
+  function renderStopped(table, st) {
+    show('bad:' + table.id, (root) => {
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'panel warn' }, h('b', { text: 'このゲームの記録がおかしいので止めました' }), h('div', { class: 'sub', text: '（' + st.stopped + '）中止して、開演し直してください。' })),
+        abortButton(table)));
+      return null;
+    });
+  }
+  function renderVersion() {
+    show('ver', (root) => {
+      put(root, curtain(), h('main', null,
+        h('div', { class: 'panel warn' }, h('b', { text: '新しい版が出ています' }), h('div', { class: 'sub', text: 'ページを読み込み直してください。' })),
+        h('button', { class: 'btn', onclick: () => location.reload() }, '読み込み直す')));
+      return null;
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
