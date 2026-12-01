@@ -186,7 +186,7 @@ test('画面: 3人で 入口→楽屋→開演→担当→演技→投票→正�
     btn(users[0], /もう1ゲーム/).fire('click');
     btn(users[2], /もう1ゲーム/).fire('click');
     await until(() => server().current && server().current !== oldTid && users.every((u) => has(u, /今回のことば/)), '2ゲーム目');
-    assert.equal(Object.keys(server().used).length, 2, 'お題は2つ目');
+    await until(() => server().used && Object.keys(server().used).length === 2, 'お題は2つ目（used は current のあとに書く）');
     assert.notEqual(view().table.meta.odai, t1.table.meta.odai, '同じお題は続けて出ない');
 
     // 2ゲーム目: おぼえた → 「お題の一覧にもどる」が効く → 演じる人がいなくなったら「いないので飛ばす」
