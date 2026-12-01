@@ -249,3 +249,28 @@ test('お題が一巡したら used を空にして、直前以外から選び�
   assert.deepEqual(Object.keys(u), [String(pick)]);
   assert.notEqual(pick, last);
 });
+
+test('時間制限なし（U3）: 楽屋の設定で meta.untimed、締め切りなし（当番は to を書かない）で3人の通し。設定を戻せばふつうの meta', async () => {
+  const cs = Array.from({ length: 3 }, (_, i) => client('u' + i, '人' + i));
+  const online = await join(cs);
+  await G.Actions.setUntimed(cs[0].db, true);
+  await waitFor(() => G.untimedOn(cs[0].db.tree.settings), 'settings');
+  const tid = await G.Actions.start(cs[0].db, cs[0].db.tree, online, cs[0].pid, IDS, seeded(31), NOW);
+  assert.ok(tid);
+  assert.equal(server().tables[tid].meta.untimed, true);
+  await synced(cs);
+  const v0 = view(cs[0]);
+  assert.equal(v0.table.meta.untimed, true);
+  assert.equal(v0.st.deadline, null);
+  assert.equal(G.duty(cs[0].db.tree, v0.table, v0.st, NOW + 10_000_000), null, '何分たっても to を書かない');
+  const { st } = await playThrough(cs, seeded(32));
+  assert.equal(st.phase, 'result');
+  for (const t of st.turns) assert.equal(Object.keys(t.votes).length, 2);
+  assert.equal(await G.Actions.abort(cs[0].db, tid), true, '中止で楽屋に戻れる');
+  await G.Actions.setUntimed(cs[0].db, false);
+  await waitFor(() => cs[0].db.tree.settings && cs[0].db.tree.settings.untimed === false, 'settings を戻す');
+  const tid2 = await G.Actions.start(cs[0].db, cs[0].db.tree, online, cs[0].pid, IDS, seeded(33), NOW);
+  assert.ok(tid2);
+  assert.equal(server().tables[tid2].meta.untimed, undefined, 'ふつうの meta には untimed を書かない');
+  await cs[0].db.remove('settings');
+});

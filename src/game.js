@@ -27,6 +27,13 @@
           '.validate': "newData.hasChildren(['name','lastSeen']) && newData.child('name').isString() && newData.child('name').val().length <= 12 && newData.child('lastSeen').isNumber() && " + optStr('icon', 20),
         },
       },
+      // 楽屋の設定（U3: 時間制限なし）。だれでも書ける
+      settings: {
+        '.write': true,
+        '.validate': "newData.hasChildren(['untimed'])",
+        untimed: { '.validate': 'newData.isBoolean()' },
+        $other: { '.validate': false },
+      },
       current: {
         '.write': '!data.exists() || !newData.exists()',
         '.validate': "newData.isString() && root.child('" + base + "/tables/' + newData.val() + '/meta').exists()",
@@ -49,6 +56,7 @@
           meta: {
             '.write': '!data.exists()',
             '.validate': "newData.hasChildren(['players','names','host','odai','roles','order','ver','createdAt']) && newData.child('players/2').exists() && !newData.child('players/" + E.MAX_PLAYERS + "').exists() && newData.child('roles/0').exists() && newData.child('order/0').exists() && newData.child('host').isString() && newData.child('odai').isNumber() && newData.child('odai').val() >= 1 && newData.child('odai').val() <= " + ODAI_MAX + " && newData.child('ver').isNumber() && newData.child('createdAt').val() === now",
+            untimed: { '.validate': 'newData.isBoolean()' }, // 時間制限なし（U3）。あるときだけ
           },
           ok: { $pid: { '.write': once(), '.validate': "newData.hasChildren(['t']) && " + tNow } },
           votes: {
@@ -86,6 +94,7 @@
       players: F.asArray(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, odai: m.odai,
       roles: F.asArray(m.roles), order: F.asArray(m.order), ver: m.ver, createdAt: m.createdAt,
     };
+    if (m.untimed === true) meta.untimed = true;
     // votes は番号（0,1,…）のキー。RTDB が配列で返すこともあるので、どちらでも {番: {pid:…}} にする
     const votes = {};
     const vr = raw.votes;
@@ -113,6 +122,9 @@
     return best;
   }
 
+  /** 楽屋の「時間制限なし」（U3）が選ばれているか */
+  const untimedOn = (settings) => !!(settings && settings.untimed === true);
+
   // ---- 書く（拒否＝他の人が先に書いた → false） ----
   const Actions = {
     presence(db, pid, name, icon) {
@@ -120,6 +132,8 @@
       if (icon) v.icon = String(icon).slice(0, 20);
       return db.put('presence/' + pid, v);
     },
+    /** 楽屋の「時間制限」を切り替える（U3。設定は untimed だけ） */
+    setUntimed: (db, on) => db.put('settings', { untimed: !!on }),
     /**
      * 開演。online: 参加者 [{pid,name,icon}]。odaiIds: お題の id の一覧。rnd: 乱数。now: サーバー時刻（片付けの基準）
      * 戻り値: tid（自分が始めた）/ false（先に始められた）
@@ -138,10 +152,12 @@
       const tid = F.newId();
       const names = {}, icons = {};
       for (const p of online) { names[p.pid] = p.name; if (p.icon) icons[p.pid] = p.icon; }
-      await db.put('tables/' + tid + '/meta', {
+      const meta = {
         players: online.map((p) => p.pid), names, icons, host: pid, odai: pick.id,
         roles: E.dealRoles(n, rnd), order: E.dealOrder(n, rnd), ver: E.ENGINE_VER, createdAt: F.SERVER_TIME,
-      });
+      };
+      if (untimedOn(tree && tree.settings)) meta.untimed = true; // 時間制限なし（U3）
+      await db.put('tables/' + tid + '/meta', meta);
       let ok = false;
       try { await db.put('current', tid); ok = true; } catch (e) { F.ignoreDenied(e); }
       if (!ok) {
@@ -221,12 +237,12 @@
       const names = st.awards.actor.map((s) => String(table.meta.names[st.pids[s]] || '').slice(0, 12)).filter(Boolean);
       return names.length ? { kind: 'hall', names } : null;
     }
-    if (st.deadline == null) return null;
+    if (st.deadline == null) return null; // 締め切りの無い場面（演技・時間制限なしの role・vote）は to を書かない
     if (now >= st.deadline + TO_GRACE) return { kind: 'to', i: table.log.length, f: st.mark, deadline: st.deadline };
     return null;
   }
 
-  const api = { ID, ODAI_MAX, TO_GRACE, AFTER_STALL, rules, parseTable, derive, hallCounts, lastOdai, Actions, duty };
+  const api = { ID, ODAI_MAX, TO_GRACE, AFTER_STALL, rules, parseTable, derive, hallCounts, lastOdai, untimedOn, Actions, duty };
   if (isNode) module.exports = api;
   else root.GAME = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

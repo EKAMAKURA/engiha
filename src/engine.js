@@ -5,9 +5,12 @@
   'use strict';
   const isNode = typeof module !== 'undefined' && module.exports;
 
-  const ENGINE_VER = 1;
+  const ENGINE_VER = 2; // 2: 時間制限なし（meta.untimed、仕様 U3）（2026-12-01）
   const MIN_PLAYERS = 3, MAX_PLAYERS = 10, SCENES = 8;
   const LIMIT = { role: 30000, vote: 20000, reveal: 15000 }; // ms。演技は制限なし
+  const UNTIMED_PHASES = ['role', 'vote']; // 時間制限なし（U3）で締め切りを外す、人が操作する場面。reveal は表示だけなので時間で進む
+  /** 場面の制限時間（ms）。時間制限なしの人が操作する場面は Infinity、制限の無い場面は undefined */
+  const limitOf = (untimed, phase) => (untimed && UNTIMED_PHASES.includes(phase) ? Infinity : LIMIT[phase]);
   const KINDS = ['done', 'skip', 'next', 'to']; // log の種類（おぼえた・投票は人ごとの場所）
 
   // ---- 開演時のくじ（乱数は呼び出し側から。rnd() は 0 以上 1 未満） ----
@@ -65,11 +68,12 @@
     const st = {
       n, pids, phase: 'role', turn: 0, start: meta.createdAt, oks: Array(n).fill(false), votes: {},
       turns: [], scores: Array(n).fill(0), hits: Array(n).fill(0), guessed: Array(n).fill(0), chances: Array(n).fill(0),
-      awards: null, stopped: null,
+      awards: null, stopped: null, untimed: meta.untimed === true,
     };
     const bad = badMeta(meta);
     if (bad) { st.stopped = bad; return finish(st, order); }
     const actorOf = (k) => order[k];
+    const lim = (phase) => limitOf(st.untimed, phase);
     const begin = (phase, t) => { st.phase = phase; st.start = t; };
     const nextTurn = (t) => {
       st.turn += 1;
@@ -84,7 +88,7 @@
       for (let s = 0; s < n; s++) {
         const r = vr[pids[s]];
         if (s === actor || !r || typeof r.t !== 'number' || !Number.isInteger(r.v) || r.v < 0 || r.v >= SCENES) continue;
-        if (r.t < st.start || r.t >= st.start + LIMIT.vote) continue;
+        if (r.t < st.start || r.t >= st.start + lim('vote')) continue;
         out[s] = { v: r.v, t: r.t };
       }
       return out;
@@ -106,7 +110,7 @@
         const ts = okTimes();
         if (ts.some((t) => t == null)) return null;
         const mx = Math.max(...ts);
-        return mx < st.start + LIMIT.role ? Math.max(mx, st.start) : null;
+        return mx < st.start + lim('role') ? Math.max(mx, st.start) : null;
       }
       if (st.phase === 'vote') {
         const vv = validVotes(), keys = Object.keys(vv);
@@ -131,8 +135,8 @@
       const seat = pids.indexOf(a.p);
       const m = mark(st.phase, st.turn);
       if (a.k === 'to') { // 時間切れ: 印が今と一致し、締め切りを過ぎていること（書いた人は誰でもよい）
-        const lim = LIMIT[st.phase];
-        if (!lim || a.f !== m || a.t < st.start + lim) continue;
+        const L = lim(st.phase); // 時間制限なしの role・vote は Infinity（to は効かない）
+        if (!L || !Number.isFinite(L) || a.f !== m || a.t < st.start + L) continue;
         if (st.phase === 'role') begin('act', a.t);
         else if (st.phase === 'vote') finishTurn(a.t, false);
         else if (st.phase === 'reveal') nextTurn(a.t);
@@ -158,7 +162,8 @@
   function finish(st, order) {
     st.actor = st.phase === 'result' || st.stopped ? -1 : order[st.turn];
     st.mark = mark(st.phase, st.turn);
-    st.deadline = !st.stopped && LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
+    const L = limitOf(st.untimed, st.phase);
+    st.deadline = !st.stopped && L && Number.isFinite(L) ? st.start + L : null;
     return st;
   }
 
@@ -171,7 +176,7 @@
     return { star: best(st.scores), actor: best(st.hits), detective: best(st.guessed), rank };
   }
 
-  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, badMeta, replay, awards };
+  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, UNTIMED_PHASES, limitOf, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, badMeta, replay, awards };
   if (isNode) module.exports = api;
   else root.EGE = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

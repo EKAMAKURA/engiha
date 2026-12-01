@@ -124,7 +124,7 @@ button.scene:disabled { opacity: .55; }
   'use strict';
   // ======== 設定 ========
   const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const VERSION = 'v1.0.0';
+  const VERSION = 'v1.1.0';
   const HOME_URL = '/';
   // =====================
   const F = window.FAMNET, E = window.EGE, G = window.GAME, ODAI = window.ENGIHA_ODAI;
@@ -374,6 +374,7 @@ button.scene:disabled { opacity: .55; }
             h('li', { text: '自分の担当：自分だけの担当（A〜Hのどれか）が届きます。ほかの人に見せないで。' }),
             h('li', { text: '演技：順番に1人ずつ、そのことばを担当の場面のつもりで、声と表情だけで演じます（ジェスチャーと、ことば以外のセリフは無し）。' }),
             h('li', { text: '投票：演じた人が「演技おわり」を押すと20秒の投票。どの場面だったかを当てます。' }),
+            h('li', { text: '楽屋で「時間制限: なし（ゆっくり）」にすると、担当をおぼえる時間と投票に締め切りがなくなり、全員がそろうまで待ちます。' }),
             h('li', { text: '正解発表のあと、次の人へ。全員が終わったら授賞式です。' })),
           h('h3', { text: '得点' }),
           h('ul', null,
@@ -499,6 +500,8 @@ button.scene:disabled { opacity: .55; }
         const r = await G.Actions.start(S.db, S.tree, on, S.me, ODAI_IDS, rnd, serverNow());
         if (r === false) toast('ほかの人が先に開演しました');
       }, 'start') }, '開演する');
+      // 時間制限（U3）: なしなら担当をおぼえる時間と投票に締め切りなし
+      const timeBtn = h('button', { class: 'btn ghost sm', onclick: () => act(() => G.Actions.setUntimed(S.db, !G.untimedOn(S.tree && S.tree.settings)), 'set') }, '');
       const shareBtn = h('button', { class: 'btn-o', onclick: () => {
         const url = location.origin + location.pathname + '#' + encodeURIComponent(S.pass);
         if (navigator.share) navigator.share({ title: 'あなた演技派ね。', text: '「あなた演技派ね。」で遊ぼう', url }).catch((e) => console.warn('共有をやめました', e));
@@ -511,6 +514,7 @@ button.scene:disabled { opacity: .55; }
         list,
         h('div', { class: 'panel' }, h('div', { class: 'sub', style: 'line-height:1.6', text: '同じ部屋に集まって遊びます。3人から始められます。全員が1回ずつ演技して、約5分です。だれか1人が「開演する」を押すと、その人が座長です。' })),
         h('div', { class: 'spacer' }),
+        timeBtn,
         startBtn,
         h('button', { class: 'link', onclick: () => { S.howto = true; S.screenKey = ''; render(); } }, '遊び方を見る'),
         connLine()));
@@ -526,6 +530,7 @@ button.scene:disabled { opacity: .55; }
           ...(n < E.MAX_PLAYERS ? [h('li', { class: 'wait', text: '入ってくるのを待っています' })] : []));
         startBtn.textContent = n > E.MAX_PLAYERS ? '10人までです（いま' + n + '人）' : n < E.MIN_PLAYERS ? 'あと' + (E.MIN_PLAYERS - n) + '人を待っています' : '開演する（' + n + '人で始める）';
         startBtn.disabled = n < E.MIN_PLAYERS || n > E.MAX_PLAYERS;
+        timeBtn.textContent = '時間制限: ' + (G.untimedOn(S.tree && S.tree.settings) ? 'なし（ゆっくり）' : 'あり');
       };
     });
   }
@@ -555,6 +560,11 @@ button.scene:disabled { opacity: .55; }
     const num = h('b'), circle = h('div', { class: 'timer' }, num, h('span', { text: '秒' }));
     const fill = h('i'), bar = h('div', { class: 'bar' }, fill);
     const upd = (deadline) => {
+      // 時間制限なし（U3）: 締め切りが無ければ円と棒を隠す
+      const none = deadline == null;
+      circle.style.display = none ? 'none' : '';
+      bar.style.display = none ? 'none' : '';
+      if (none) return null;
       const left = Math.max(0, deadline - serverNow());
       const sec = Math.ceil(left / 1000);
       num.textContent = String(sec);
@@ -609,7 +619,7 @@ button.scene:disabled { opacity: .55; }
         okBtn.disabled = !!mine;
         okBtn.textContent = mine ? 'おぼえた ✓' : 'おぼえた';
         const sec = Math.max(0, Math.ceil((v.st.deadline - serverNow()) / 1000));
-        left.textContent = 'おぼえた人 ' + v.st.oks.filter(Boolean).length + '人 / ' + v.st.n + '人 ・ あと' + sec + '秒で演技へ';
+        left.textContent = 'おぼえた人 ' + v.st.oks.filter(Boolean).length + '人 / ' + v.st.n + '人 ・ ' + (v.st.deadline == null ? '全員がおぼえたら演技へ' : 'あと' + sec + '秒で演技へ');
       };
       S.tick = upd;
       return upd;
@@ -672,6 +682,7 @@ button.scene:disabled { opacity: .55; }
     const voted = st.votes[seat];
     const late = voted === undefined && !!(table.votes[st.turn] && table.votes[st.turn][S.me]); // 書けたが締め切り後で数えられない
     const count = () => '投票ずみ ' + Object.keys(S.view.st.votes).length + '人 / ' + (st.n - 1) + '人';
+    const untimedNote = () => (S.view.st.deadline == null ? '（全員の投票がそろったら正解発表へ）' : '');
     if (st.actor === seat || voted !== undefined || late) {
       return show(key + ':wait:' + (voted !== undefined ? voted : late ? 'late' : 'a'), (root) => {
         const tm = timerEls(E.LIMIT.vote);
@@ -685,7 +696,7 @@ button.scene:disabled { opacity: .55; }
           cnt,
           h('div', { class: 'spacer' }),
           abortButton(table)));
-        S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') { tm.upd(S.view.st.deadline); cnt.textContent = count(); } };
+        S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') { tm.upd(S.view.st.deadline); cnt.textContent = count() + untimedNote(); } };
         return S.tick;
       });
     }
@@ -718,9 +729,9 @@ button.scene:disabled { opacity: .55; }
       S.tick = () => {
         if (!S.view.st || S.view.st.phase !== 'vote') return;
         const sec = tm.upd(S.view.st.deadline);
-        if (sec !== lastSec && sec <= 5 && sec >= 1) SFX.tick(sec === 1);
+        if (sec != null && sec !== lastSec && sec <= 5 && sec >= 1) SFX.tick(sec === 1);
         lastSec = sec;
-        cnt.textContent = count();
+        cnt.textContent = count() + untimedNote();
       };
       return S.tick;
     });

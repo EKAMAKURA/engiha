@@ -114,6 +114,12 @@ test('画面: 3人で 入口→楽屋→開演→担当→演技→投票→正�
     noJunk(users, '楽屋');
     assert.ok(has(users[0], /演技派賞 0回/));
     assert.ok(users[0].appEl.all().some((e) => e.tagName === 'A' && e.className === 'home' && e.getAttribute('href') === '/'), '🏠');
+    // 楽屋の「時間制限」の切り替え（U3）: 押すと全員の画面が変わる。1ゲーム目は「あり」に戻して遊ぶ
+    assert.ok(users.every((u) => has(u, /時間制限: あり/)));
+    btn(users[2], /時間制限: あり/).fire('click');
+    await until(() => server().settings && server().settings.untimed === true && users.every((u) => has(u, /時間制限: なし（ゆっくり）/)), '時間制限: なし');
+    btn(users[0], /時間制限: なし/).fire('click');
+    await until(() => server().settings.untimed === false && users.every((u) => has(u, /時間制限: あり/)), '時間制限: あり に戻す');
     btn(users[1], /開演する/).fire('click');
 
     // お題発表 → 自分の担当 → おぼえた
@@ -171,7 +177,11 @@ test('画面: 3人で 入口→楽屋→開演→担当→演技→投票→正�
     await until(() => server().hall && Object.keys(server().hall).length === 1, '演技派賞の記録');
     await until(() => users.every((u) => has(u, /通算の演技派賞：/)), '通算の表示');
 
-    // もう1ゲーム（2人が同時に押しても1つ）
+    assert.equal(view().table.meta.untimed, undefined, '1ゲーム目は時間制限あり');
+    // もう1ゲーム（2人が同時に押しても1つ）。2ゲーム目は時間制限なし（設定は直接書く。授賞式に切り替えは無い）
+    const put = (p, v) => fetch('http://127.0.0.1:' + dbPort + '/' + fk + '/' + G.ID + '/' + p + '.json', { method: 'PUT', body: JSON.stringify(v) });
+    await put('settings', { untimed: true });
+    await sleep(400); // SSE で各端末に届くのを待つ
     const oldTid = view().table.id;
     btn(users[0], /もう1ゲーム/).fire('click');
     btn(users[2], /もう1ゲーム/).fire('click');
@@ -184,6 +194,8 @@ test('画面: 3人で 入口→楽屋→開演→担当→演技→投票→正�
     const seat2 = (u) => t2.table.meta.players.findIndex((p) => t2.table.meta.names[p] === u.name);
     for (const u of users) btn(u, /自分の担当を見る/).fire('click');
     await until(() => users.every((u) => btn(u, /^おぼえた$/)), '担当（2ゲーム目）');
+    assert.equal(t2.table.meta.untimed, true, '2ゲーム目は時間制限なし');
+    await until(() => users.every((u) => has(u, /全員がおぼえたら演技へ/) && !has(u, /秒で演技へ/)), '時間制限なしの担当の画面');
     for (const u of users) btn(u, /^おぼえた$/).fire('click');
     await until(() => view().st.phase === 'act', '2ゲーム目の演技');
     // 演技に入る前の画面でも、一覧と担当を行き来できる（おぼえた後でも）は単体では見えにくいので、演技の画面に移ったことだけ確かめる
@@ -191,12 +203,26 @@ test('画面: 3人で 入口→楽屋→開演→担当→演技→投票→正�
     const rest2 = users.filter((u) => u !== actor2);
     const actorPid = t2.table.meta.players[view().st.actor];
     actor2.stop(); // 演じる人の端末が止まった（presence を書かなくなる）
-    const put = (p, v) => fetch('http://127.0.0.1:' + dbPort + '/' + fk + '/' + G.ID + '/' + p + '.json', { method: 'PUT', body: JSON.stringify(v) });
     await put('presence/' + actorPid, { name: actor2.name, lastSeen: 1 }); // 45秒より前に見えたのが最後
     await until(() => rest2.every((u) => btn(u, /さんがいないので飛ばす/)), '「いないので飛ばす」が出る');
     btn(rest2[0], /さんがいないので飛ばす/).fire('click');
     await until(() => view().st.turn === 1, '飛ばして次の人へ');
     assert.equal(view().st.turns[0].skipped, true);
+    // 時間制限なしの投票: 秒数（円と棒）が出ず、抜けた人の票を待ちつづける → 中止で戻る
+    const actor3 = rest2.find((u) => seat2(u) === view().st.actor);
+    const voter3 = rest2.find((u) => u !== actor3);
+    await until(() => btn(actor3, /演技おわり/), '2番目の演技（2ゲーム目）');
+    btn(actor3, /演技おわり/).fire('click');
+    await until(() => has(voter3, /どの場面？/) && has(voter3, /全員の投票がそろったら正解発表へ/), '時間制限なしの投票の画面');
+    const timers = (u) => u.appEl.all().filter((e) => e.className === 'timer' || e.className === 'timer hot' || e.className === 'bar');
+    assert.ok(timers(voter3).length >= 2 && timers(voter3).every((e) => e.style.display === 'none'), '秒数の円と棒を隠す');
+    voter3.appEl.all().filter((e) => e.tagName === 'BUTTON' && e.className.includes('scene'))[0].fire('click');
+    btn(voter3, /Aで投票する/).fire('click');
+    await until(() => has(voter3, /投票しました/) && has(actor3, /投票ずみ 1人 \/ 2人/), '1人だけ投票');
+    await sleep(300);
+    assert.equal(view().st.phase, 'vote', '抜けた人の票を待つ（時間切れにならない）');
+    assert.equal(view().st.deadline, null);
+    noJunk(rest2, '時間制限なしの投票');
 
     // 中止 → 楽屋（演技派賞の通算が出る）
     rest2[0].appEl.all().find((e) => e.tagName === 'BUTTON' && /ゲームを中止して楽屋に戻す/.test(e.textContent)).fire('click');

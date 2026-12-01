@@ -11,6 +11,8 @@
 - 本物の Firebase で確認: 正しい書き込み 200、不正（2人の meta・上書き・二度目の ok/票/hall・時刻偽装・印なし skip・種類・番号の形・票 8・余計な項目・after 後の ok/log）は 401。
 - 台帳を公開済みに、ホームにカード（ゲームhome deploy）。
 
+- 時間制限なしのモード（仕様 U3）: 楽屋の切り替え（settings.untimed → meta.untimed）。role・vote は締め切りなし、reveal は15秒のまま。ENGINE_VER 2・画面 v1.1.0。Firebase ルールに settings・meta.untimed（真偽値）。試験を追加して verify PASS。**未公開**: deploy とルールの貼り直し（`make_rules.cjs` → コンソール）が要る（親がまとめて行う）。
+
 ## 実行中
 - なし。
 

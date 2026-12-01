@@ -289,9 +289,12 @@ button.scene:disabled { opacity: .55; }
   'use strict';
   const isNode = typeof module !== 'undefined' && module.exports;
 
-  const ENGINE_VER = 1;
+  const ENGINE_VER = 2; // 2: 時間制限なし（meta.untimed、仕様 U3）（2026-12-01）
   const MIN_PLAYERS = 3, MAX_PLAYERS = 10, SCENES = 8;
   const LIMIT = { role: 30000, vote: 20000, reveal: 15000 }; // ms。演技は制限なし
+  const UNTIMED_PHASES = ['role', 'vote']; // 時間制限なし（U3）で締め切りを外す、人が操作する場面。reveal は表示だけなので時間で進む
+  /** 場面の制限時間（ms）。時間制限なしの人が操作する場面は Infinity、制限の無い場面は undefined */
+  const limitOf = (untimed, phase) => (untimed && UNTIMED_PHASES.includes(phase) ? Infinity : LIMIT[phase]);
   const KINDS = ['done', 'skip', 'next', 'to']; // log の種類（おぼえた・投票は人ごとの場所）
 
   // ---- 開演時のくじ（乱数は呼び出し側から。rnd() は 0 以上 1 未満） ----
@@ -349,11 +352,12 @@ button.scene:disabled { opacity: .55; }
     const st = {
       n, pids, phase: 'role', turn: 0, start: meta.createdAt, oks: Array(n).fill(false), votes: {},
       turns: [], scores: Array(n).fill(0), hits: Array(n).fill(0), guessed: Array(n).fill(0), chances: Array(n).fill(0),
-      awards: null, stopped: null,
+      awards: null, stopped: null, untimed: meta.untimed === true,
     };
     const bad = badMeta(meta);
     if (bad) { st.stopped = bad; return finish(st, order); }
     const actorOf = (k) => order[k];
+    const lim = (phase) => limitOf(st.untimed, phase);
     const begin = (phase, t) => { st.phase = phase; st.start = t; };
     const nextTurn = (t) => {
       st.turn += 1;
@@ -368,7 +372,7 @@ button.scene:disabled { opacity: .55; }
       for (let s = 0; s < n; s++) {
         const r = vr[pids[s]];
         if (s === actor || !r || typeof r.t !== 'number' || !Number.isInteger(r.v) || r.v < 0 || r.v >= SCENES) continue;
-        if (r.t < st.start || r.t >= st.start + LIMIT.vote) continue;
+        if (r.t < st.start || r.t >= st.start + lim('vote')) continue;
         out[s] = { v: r.v, t: r.t };
       }
       return out;
@@ -390,7 +394,7 @@ button.scene:disabled { opacity: .55; }
         const ts = okTimes();
         if (ts.some((t) => t == null)) return null;
         const mx = Math.max(...ts);
-        return mx < st.start + LIMIT.role ? Math.max(mx, st.start) : null;
+        return mx < st.start + lim('role') ? Math.max(mx, st.start) : null;
       }
       if (st.phase === 'vote') {
         const vv = validVotes(), keys = Object.keys(vv);
@@ -415,8 +419,8 @@ button.scene:disabled { opacity: .55; }
       const seat = pids.indexOf(a.p);
       const m = mark(st.phase, st.turn);
       if (a.k === 'to') { // 時間切れ: 印が今と一致し、締め切りを過ぎていること（書いた人は誰でもよい）
-        const lim = LIMIT[st.phase];
-        if (!lim || a.f !== m || a.t < st.start + lim) continue;
+        const L = lim(st.phase); // 時間制限なしの role・vote は Infinity（to は効かない）
+        if (!L || !Number.isFinite(L) || a.f !== m || a.t < st.start + L) continue;
         if (st.phase === 'role') begin('act', a.t);
         else if (st.phase === 'vote') finishTurn(a.t, false);
         else if (st.phase === 'reveal') nextTurn(a.t);
@@ -442,7 +446,8 @@ button.scene:disabled { opacity: .55; }
   function finish(st, order) {
     st.actor = st.phase === 'result' || st.stopped ? -1 : order[st.turn];
     st.mark = mark(st.phase, st.turn);
-    st.deadline = !st.stopped && LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
+    const L = limitOf(st.untimed, st.phase);
+    st.deadline = !st.stopped && L && Number.isFinite(L) ? st.start + L : null;
     return st;
   }
 
@@ -455,7 +460,7 @@ button.scene:disabled { opacity: .55; }
     return { star: best(st.scores), actor: best(st.hits), detective: best(st.guessed), rank };
   }
 
-  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, badMeta, replay, awards };
+  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, SCENES, LIMIT, UNTIMED_PHASES, limitOf, KINDS, shuffle, dealRoles, dealOrder, pickOdai, mark, badMeta, replay, awards };
   if (isNode) module.exports = api;
   else root.EGE = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -489,6 +494,13 @@ button.scene:disabled { opacity: .55; }
           '.validate': "newData.hasChildren(['name','lastSeen']) && newData.child('name').isString() && newData.child('name').val().length <= 12 && newData.child('lastSeen').isNumber() && " + optStr('icon', 20),
         },
       },
+      // 楽屋の設定（U3: 時間制限なし）。だれでも書ける
+      settings: {
+        '.write': true,
+        '.validate': "newData.hasChildren(['untimed'])",
+        untimed: { '.validate': 'newData.isBoolean()' },
+        $other: { '.validate': false },
+      },
       current: {
         '.write': '!data.exists() || !newData.exists()',
         '.validate': "newData.isString() && root.child('" + base + "/tables/' + newData.val() + '/meta').exists()",
@@ -511,6 +523,7 @@ button.scene:disabled { opacity: .55; }
           meta: {
             '.write': '!data.exists()',
             '.validate': "newData.hasChildren(['players','names','host','odai','roles','order','ver','createdAt']) && newData.child('players/2').exists() && !newData.child('players/" + E.MAX_PLAYERS + "').exists() && newData.child('roles/0').exists() && newData.child('order/0').exists() && newData.child('host').isString() && newData.child('odai').isNumber() && newData.child('odai').val() >= 1 && newData.child('odai').val() <= " + ODAI_MAX + " && newData.child('ver').isNumber() && newData.child('createdAt').val() === now",
+            untimed: { '.validate': 'newData.isBoolean()' }, // 時間制限なし（U3）。あるときだけ
           },
           ok: { $pid: { '.write': once(), '.validate': "newData.hasChildren(['t']) && " + tNow } },
           votes: {
@@ -548,6 +561,7 @@ button.scene:disabled { opacity: .55; }
       players: F.asArray(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, odai: m.odai,
       roles: F.asArray(m.roles), order: F.asArray(m.order), ver: m.ver, createdAt: m.createdAt,
     };
+    if (m.untimed === true) meta.untimed = true;
     // votes は番号（0,1,…）のキー。RTDB が配列で返すこともあるので、どちらでも {番: {pid:…}} にする
     const votes = {};
     const vr = raw.votes;
@@ -575,6 +589,9 @@ button.scene:disabled { opacity: .55; }
     return best;
   }
 
+  /** 楽屋の「時間制限なし」（U3）が選ばれているか */
+  const untimedOn = (settings) => !!(settings && settings.untimed === true);
+
   // ---- 書く（拒否＝他の人が先に書いた → false） ----
   const Actions = {
     presence(db, pid, name, icon) {
@@ -582,6 +599,8 @@ button.scene:disabled { opacity: .55; }
       if (icon) v.icon = String(icon).slice(0, 20);
       return db.put('presence/' + pid, v);
     },
+    /** 楽屋の「時間制限」を切り替える（U3。設定は untimed だけ） */
+    setUntimed: (db, on) => db.put('settings', { untimed: !!on }),
     /**
      * 開演。online: 参加者 [{pid,name,icon}]。odaiIds: お題の id の一覧。rnd: 乱数。now: サーバー時刻（片付けの基準）
      * 戻り値: tid（自分が始めた）/ false（先に始められた）
@@ -600,10 +619,12 @@ button.scene:disabled { opacity: .55; }
       const tid = F.newId();
       const names = {}, icons = {};
       for (const p of online) { names[p.pid] = p.name; if (p.icon) icons[p.pid] = p.icon; }
-      await db.put('tables/' + tid + '/meta', {
+      const meta = {
         players: online.map((p) => p.pid), names, icons, host: pid, odai: pick.id,
         roles: E.dealRoles(n, rnd), order: E.dealOrder(n, rnd), ver: E.ENGINE_VER, createdAt: F.SERVER_TIME,
-      });
+      };
+      if (untimedOn(tree && tree.settings)) meta.untimed = true; // 時間制限なし（U3）
+      await db.put('tables/' + tid + '/meta', meta);
       let ok = false;
       try { await db.put('current', tid); ok = true; } catch (e) { F.ignoreDenied(e); }
       if (!ok) {
@@ -683,12 +704,12 @@ button.scene:disabled { opacity: .55; }
       const names = st.awards.actor.map((s) => String(table.meta.names[st.pids[s]] || '').slice(0, 12)).filter(Boolean);
       return names.length ? { kind: 'hall', names } : null;
     }
-    if (st.deadline == null) return null;
+    if (st.deadline == null) return null; // 締め切りの無い場面（演技・時間制限なしの role・vote）は to を書かない
     if (now >= st.deadline + TO_GRACE) return { kind: 'to', i: table.log.length, f: st.mark, deadline: st.deadline };
     return null;
   }
 
-  const api = { ID, ODAI_MAX, TO_GRACE, AFTER_STALL, rules, parseTable, derive, hallCounts, lastOdai, Actions, duty };
+  const api = { ID, ODAI_MAX, TO_GRACE, AFTER_STALL, rules, parseTable, derive, hallCounts, lastOdai, untimedOn, Actions, duty };
   if (isNode) module.exports = api;
   else root.GAME = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -698,7 +719,7 @@ button.scene:disabled { opacity: .55; }
   'use strict';
   // ======== 設定 ========
   const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const VERSION = 'v1.0.0';
+  const VERSION = 'v1.1.0';
   const HOME_URL = '/';
   // =====================
   const F = window.FAMNET, E = window.EGE, G = window.GAME, ODAI = window.ENGIHA_ODAI;
@@ -948,6 +969,7 @@ button.scene:disabled { opacity: .55; }
             h('li', { text: '自分の担当：自分だけの担当（A〜Hのどれか）が届きます。ほかの人に見せないで。' }),
             h('li', { text: '演技：順番に1人ずつ、そのことばを担当の場面のつもりで、声と表情だけで演じます（ジェスチャーと、ことば以外のセリフは無し）。' }),
             h('li', { text: '投票：演じた人が「演技おわり」を押すと20秒の投票。どの場面だったかを当てます。' }),
+            h('li', { text: '楽屋で「時間制限: なし（ゆっくり）」にすると、担当をおぼえる時間と投票に締め切りがなくなり、全員がそろうまで待ちます。' }),
             h('li', { text: '正解発表のあと、次の人へ。全員が終わったら授賞式です。' })),
           h('h3', { text: '得点' }),
           h('ul', null,
@@ -1073,6 +1095,8 @@ button.scene:disabled { opacity: .55; }
         const r = await G.Actions.start(S.db, S.tree, on, S.me, ODAI_IDS, rnd, serverNow());
         if (r === false) toast('ほかの人が先に開演しました');
       }, 'start') }, '開演する');
+      // 時間制限（U3）: なしなら担当をおぼえる時間と投票に締め切りなし
+      const timeBtn = h('button', { class: 'btn ghost sm', onclick: () => act(() => G.Actions.setUntimed(S.db, !G.untimedOn(S.tree && S.tree.settings)), 'set') }, '');
       const shareBtn = h('button', { class: 'btn-o', onclick: () => {
         const url = location.origin + location.pathname + '#' + encodeURIComponent(S.pass);
         if (navigator.share) navigator.share({ title: 'あなた演技派ね。', text: '「あなた演技派ね。」で遊ぼう', url }).catch((e) => console.warn('共有をやめました', e));
@@ -1085,6 +1109,7 @@ button.scene:disabled { opacity: .55; }
         list,
         h('div', { class: 'panel' }, h('div', { class: 'sub', style: 'line-height:1.6', text: '同じ部屋に集まって遊びます。3人から始められます。全員が1回ずつ演技して、約5分です。だれか1人が「開演する」を押すと、その人が座長です。' })),
         h('div', { class: 'spacer' }),
+        timeBtn,
         startBtn,
         h('button', { class: 'link', onclick: () => { S.howto = true; S.screenKey = ''; render(); } }, '遊び方を見る'),
         connLine()));
@@ -1100,6 +1125,7 @@ button.scene:disabled { opacity: .55; }
           ...(n < E.MAX_PLAYERS ? [h('li', { class: 'wait', text: '入ってくるのを待っています' })] : []));
         startBtn.textContent = n > E.MAX_PLAYERS ? '10人までです（いま' + n + '人）' : n < E.MIN_PLAYERS ? 'あと' + (E.MIN_PLAYERS - n) + '人を待っています' : '開演する（' + n + '人で始める）';
         startBtn.disabled = n < E.MIN_PLAYERS || n > E.MAX_PLAYERS;
+        timeBtn.textContent = '時間制限: ' + (G.untimedOn(S.tree && S.tree.settings) ? 'なし（ゆっくり）' : 'あり');
       };
     });
   }
@@ -1129,6 +1155,11 @@ button.scene:disabled { opacity: .55; }
     const num = h('b'), circle = h('div', { class: 'timer' }, num, h('span', { text: '秒' }));
     const fill = h('i'), bar = h('div', { class: 'bar' }, fill);
     const upd = (deadline) => {
+      // 時間制限なし（U3）: 締め切りが無ければ円と棒を隠す
+      const none = deadline == null;
+      circle.style.display = none ? 'none' : '';
+      bar.style.display = none ? 'none' : '';
+      if (none) return null;
       const left = Math.max(0, deadline - serverNow());
       const sec = Math.ceil(left / 1000);
       num.textContent = String(sec);
@@ -1183,7 +1214,7 @@ button.scene:disabled { opacity: .55; }
         okBtn.disabled = !!mine;
         okBtn.textContent = mine ? 'おぼえた ✓' : 'おぼえた';
         const sec = Math.max(0, Math.ceil((v.st.deadline - serverNow()) / 1000));
-        left.textContent = 'おぼえた人 ' + v.st.oks.filter(Boolean).length + '人 / ' + v.st.n + '人 ・ あと' + sec + '秒で演技へ';
+        left.textContent = 'おぼえた人 ' + v.st.oks.filter(Boolean).length + '人 / ' + v.st.n + '人 ・ ' + (v.st.deadline == null ? '全員がおぼえたら演技へ' : 'あと' + sec + '秒で演技へ');
       };
       S.tick = upd;
       return upd;
@@ -1246,6 +1277,7 @@ button.scene:disabled { opacity: .55; }
     const voted = st.votes[seat];
     const late = voted === undefined && !!(table.votes[st.turn] && table.votes[st.turn][S.me]); // 書けたが締め切り後で数えられない
     const count = () => '投票ずみ ' + Object.keys(S.view.st.votes).length + '人 / ' + (st.n - 1) + '人';
+    const untimedNote = () => (S.view.st.deadline == null ? '（全員の投票がそろったら正解発表へ）' : '');
     if (st.actor === seat || voted !== undefined || late) {
       return show(key + ':wait:' + (voted !== undefined ? voted : late ? 'late' : 'a'), (root) => {
         const tm = timerEls(E.LIMIT.vote);
@@ -1259,7 +1291,7 @@ button.scene:disabled { opacity: .55; }
           cnt,
           h('div', { class: 'spacer' }),
           abortButton(table)));
-        S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') { tm.upd(S.view.st.deadline); cnt.textContent = count(); } };
+        S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') { tm.upd(S.view.st.deadline); cnt.textContent = count() + untimedNote(); } };
         return S.tick;
       });
     }
@@ -1292,9 +1324,9 @@ button.scene:disabled { opacity: .55; }
       S.tick = () => {
         if (!S.view.st || S.view.st.phase !== 'vote') return;
         const sec = tm.upd(S.view.st.deadline);
-        if (sec !== lastSec && sec <= 5 && sec >= 1) SFX.tick(sec === 1);
+        if (sec != null && sec !== lastSec && sec <= 5 && sec >= 1) SFX.tick(sec === 1);
         lastSec = sec;
-        cnt.textContent = count();
+        cnt.textContent = count() + untimedNote();
       };
       return S.tick;
     });

@@ -208,3 +208,51 @@ test('観戦者の記録は 時間切れ 以外は無視。不正な meta は止
   assert.equal(play(dup, r).stopped, '参加者の重複');
   assert.equal(play(meta(3, null, [0, 0, 1]), r).deadline, null);
 });
+
+test('時間制限なし（U3）: role・vote は締め切りなし（to は効かない・遅い票も数える・全員そろえば進む）、reveal は15秒で進む。ふつうの meta は今まで通り', () => {
+  const G = require('../src/game.js');
+  const um = (n) => Object.assign(meta(n), { untimed: true });
+  const tbl = (r, m) => ({ id: 't1', meta: m, log: r.log, ok: r.ok, votes: r.votes, after: null });
+  const far = T0 + 10_000_000;
+  const r = rec(); r.ok1('p0'); r.ok1('p1');
+  let st = play(um(3), r);
+  assert.equal(st.untimed, true);
+  assert.equal(st.phase, 'role'); assert.equal(st.deadline, null, '担当を見る場面に締め切りなし');
+  assert.equal(G.duty(null, tbl(r, um(3)), st, far), null, '当番は to を書かない');
+  r.add('px', 'to', { f: 'role:0' }, T0 + E.LIMIT.role + 10);
+  assert.equal(play(um(3), r).phase, 'role', 'role の to は効かない');
+  assert.equal(play(meta(3), r).phase, 'act', 'ふつうの meta では to で進む（今まで通り）');
+  r.ok1('p2', T0 + 100000);
+  st = play(um(3), r);
+  assert.equal(st.phase, 'act'); assert.equal(st.start, T0 + 100000, '全員の おぼえた がそろった時刻で演技へ');
+  assert.equal(st.deadline, null);
+  r.add('p0', 'done', null, T0 + 200000);
+  r.add('px', 'to', { f: 'vote:0' }, T0 + 200000 + E.LIMIT.vote + 100);
+  r.vote(0, 'p1', 1, T0 + 200000 + E.LIMIT.vote + 5000); // 20秒を過ぎた票
+  st = play(um(3), r);
+  assert.equal(st.phase, 'vote', 'vote の to は効かない・1人足りないので待つ');
+  assert.equal(st.deadline, null);
+  assert.deepEqual(st.votes, { 1: 1 }, '20秒を過ぎた票も数える');
+  assert.equal(G.duty(null, tbl(r, um(3)), st, far), null, '当番は to を書かない');
+  const timed = play(meta(3), r);
+  assert.equal(timed.phase, 'reveal', 'ふつうの meta では to で締まる');
+  assert.deepEqual(timed.turns[0].votes, {}, 'ふつうの meta では締め切り後の票は数えない');
+  r.vote(0, 'p2', 0, T0 + 300000);
+  st = play(um(3), r);
+  assert.equal(st.phase, 'reveal', '全員そろえば進む'); assert.equal(st.start, T0 + 300000);
+  assert.deepEqual(st.turns[0].votes, { 1: 1, 2: 0 }); assert.deepEqual(st.turns[0].correct, [2]);
+  assert.equal(st.deadline, T0 + 300000 + E.LIMIT.reveal, '正解発表は15秒のまま');
+  const d = G.duty(null, tbl(r, um(3)), st, st.deadline + G.TO_GRACE);
+  assert.equal(d && d.kind, 'to'); assert.equal(d.f, 'reveal:0');
+  r.add('px', 'to', { f: 'reveal:0' }, T0 + 300100); // 15秒前は無視
+  assert.equal(play(um(3), r).phase, 'reveal');
+  r.add('px', 'to', { f: 'reveal:0' }, T0 + 300000 + E.LIMIT.reveal);
+  st = play(um(3), r);
+  assert.equal(st.phase, 'act'); assert.equal(st.turn, 1);
+  // untimed が true 以外（文字列など）はふつうの扱い
+  const odd = Object.assign(meta(3), { untimed: 'yes' });
+  const r2 = rec();
+  assert.equal(play(odd, r2).deadline, T0 + E.LIMIT.role);
+  assert.equal(play(meta(3), r2).deadline, T0 + E.LIMIT.role);
+  assert.equal(play(meta(3), r2).untimed, false);
+});
